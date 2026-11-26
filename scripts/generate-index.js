@@ -11,6 +11,17 @@ function parseCustomDate(dateString) {
   return new Date(year, month - 1, day);
 }
 
+function compareByDate(a, b, ascending = false) {
+  try {
+    const timeA = parseCustomDate(a.date).getTime();
+    const timeB = parseCustomDate(b.date).getTime();
+    if (Number.isNaN(timeA) || Number.isNaN(timeB)) return 0;
+    return ascending ? timeA - timeB : timeB - timeA;
+  } catch (e) {
+    return 0;
+  }
+}
+
 function estimateReadingTime(text) {
   const wordsPerMinute = 200;
   // Strip Markdown links, inline formatting, etc. to estimate word count cleanly
@@ -47,26 +58,13 @@ function generateIndex() {
         }
 
         const childFiles = fs.readdirSync(folderDirPath).filter(f => f.endsWith('.mdx'));
-        let orderedSlugs = [];
-
-        if (Array.isArray(folderData.order) && folderData.order.length > 0) {
-          // Keep specified order, then add any remaining .mdx files
-          const specifiedSlugs = folderData.order.map(s => s.replace(/\.mdx$/, ''));
-          const remainingSlugs = childFiles
-            .map(f => f.replace(/\.mdx$/, ''))
-            .filter(s => !specifiedSlugs.includes(s));
-          orderedSlugs = [...specifiedSlugs, ...remainingSlugs];
-        } else {
-          orderedSlugs = childFiles.map(f => f.replace(/\.mdx$/, ''));
-        }
 
         let folderTotalReadingTime = 0;
         const items = [];
 
-        for (const childSlug of orderedSlugs) {
-          const childFilePath = path.join(folderDirPath, `${childSlug}.mdx`);
-          if (!fs.existsSync(childFilePath)) continue;
-
+        for (const file of childFiles) {
+          const childSlug = file.replace(/\.mdx$/, '');
+          const childFilePath = path.join(folderDirPath, file);
           const fileContents = fs.readFileSync(childFilePath, 'utf8');
           const { data, content } = matter(fileContents);
           const readingTime = estimateReadingTime(content);
@@ -86,6 +84,9 @@ function generateIndex() {
             readingTime,
           });
         }
+
+        // Sort folder items chronologically (oldest first, so Chapter 1 is the beginning)
+        items.sort((a, b) => compareByDate(a, b, true));
 
         allWriteups.push({
           isFolder: true,
@@ -131,15 +132,7 @@ function generateIndex() {
   }
 
   // Sort by date descending
-  allWriteups.sort((a, b) => {
-    try {
-      const dateA = parseCustomDate(a.date);
-      const dateB = parseCustomDate(b.date);
-      return dateB.getTime() - dateA.getTime();
-    } catch (e) {
-      return 0;
-    }
-  });
+  allWriteups.sort((a, b) => compareByDate(a, b, false));
 
   const outputPath = path.join(contentDir, 'index.json');
   fs.writeFileSync(outputPath, JSON.stringify(allWriteups, null, 2), 'utf8');

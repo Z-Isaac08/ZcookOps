@@ -122,3 +122,24 @@
 - Enhanced technical accuracy in the remediation table for Tar Wildcard Injection (explicitly mentioning `--` delimiter and `./*` relative pathing).
 - Added explicit root flag terminal block to complement the screenshot and synchronized `content/index.json` difficulty metadata.
 **Status:** Active
+
+---
+
+## 2026-11-08 - Lab Notion Link Map
+
+**Task:** Preserve cross-lab technique and concept links for the graph.
+**Decision:** Add `content/lab-notions.md` as a working note outside the indexed content categories. Keep unpublished labs in a separate list and add their concept links after their writeups are published.
+**Reasoning:** The site index generator only indexes MDX files inside the content category directories; a Markdown note under `content/` preserves the mapping without publishing it as a writeup.
+**Status:** Active
+
+
+---
+
+## 2026-11-26 - Sort Folder Items by Date Ascending Instead of `order` Attribute
+
+**Task:** Replace manual `folder.json` `order` array sorting with automatic date-based sorting for folder items.
+**Decision:**
+- Updated `scripts/generate-index.js` to ignore `folderData.order` and sort folder `items` chronologically (ascending by `date`: oldest first so Chapter 1 is the beginning), while keeping top-level `allWriteups` sorted descending (newest first) via a shared `compareByDate` helper.
+- Kept `"order"` fields untouched in `folder.json` files for simplicity.
+**Files changed:** `scripts/generate-index.js`, `content/index.json` (regenerated).
+**Status:** Active

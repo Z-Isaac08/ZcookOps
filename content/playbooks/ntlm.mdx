@@ -514,7 +514,7 @@ Ces deux modes de crack sont souvent confondus. La distinction est importante.
 | **Format**          | `LMHASH:NTHASH` (souvent `aad3...:hash`) | `user::domain:serverchallenge:NTProofStr:blob`       |
 | **Mode Hashcat**    | `-m 1000`                                | `-m 5600`                                            |
 | **Sel**             | Aucun                                    | ServerChallenge + ClientChallenge + Timestamp        |
-| **Vitesse**         | ~120 GH/s (RTX 4090)                     | ~15 GH/s (RTX 4090) — HMAC-MD5 est plus lent que MD4 |
+| **Vitesse**         | ~120 GH/s (RTX 4090)                     | ~15 GH/s (RTX 4090) - HMAC-MD5 est plus lent que MD4 |
 | **Réutilisabilité** | Hash NT = équivalent MdP (PtH direct)    | Doit être cracké pour obtenir le MdP ou le hash NT   |
 
 Référence : [Hashcat - Example Hashes](https://hashcat.net/wiki/doku.php?id=example_hashes) (modes 1000 et 5600)
@@ -657,7 +657,7 @@ DCSync :        compte avec "Replicating Directory Changes" + "All"
 | **Connexion par IP**            | Fonctionne                              | Impossible sans SPN IP (rare)        |
 | **Service sans SPN**            | Fonctionne                              | Impossible                           |
 | **Machine hors domaine**        | Fonctionne                              | Pas de KDC                           |
-| **Authentification mutuelle**   | **Non** — serveur non authentifié       | **Oui** — via AP-REP                 |
+| **Authentification mutuelle**   | **Non** - serveur non authentifié       | **Oui** - via AP-REP                 |
 | **Relay réseau**                | Trivial (pas de binding au canal)       | Tickets liés à la session (SPN + IP) |
 | **Pass-the-Hash**               | Hash NT suffisant                       | Overpass-the-Hash nécessaire (RC4)   |
 | **Scalabilité DC**              | Chaque auth passe par le DC (Netlogon)  | Ticket mis en cache côté client      |
