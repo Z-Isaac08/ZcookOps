@@ -60,9 +60,9 @@ Interview → Architect → Builder → Critic
 | Area           | Convention                                                                     |
 | -------------- | ------------------------------------------------------------------------------ |
 | **Components** | `app/components/` -shadcn/ui as base, PascalCase filenames                     |
-| **Content**    | `content/{ctf,pentest-labs,playbooks}/` -MDX with frontmatter                  |
+| **Content**    | `content/{ctf,pentest-labs,playbooks,off-log}/` -MDX with frontmatter; categories listed in `lib/categories.ts` + `scripts/generate-index.js`; build fails on broken links |
 | **Styling**    | Tailwind v4 utility classes, dark mode default, theme tokens for customization |
-| **i18n**       | `dictionaries/{en,fr}.json` -simple namespace approach                         |
+| **i18n**       | French only (`locales = ["fr"]`, /en redirects to /fr); `dictionaries/en.json` kept for a future translation |
 | **Routing**    | Next.js App Router (`app/[lang]/...`) with locale prefix                       |
 | **Images**     | `public/` for static assets, `next/image` for rendering                        |
 

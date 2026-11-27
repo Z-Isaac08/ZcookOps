@@ -143,3 +143,53 @@
 - Kept `"order"` fields untouched in `folder.json` files for simplicity.
 **Files changed:** `scripts/generate-index.js`, `content/index.json` (regenerated).
 **Status:** Active
+
+
+---
+
+## 2026-11-27 - Audit P0 : site FR uniquement, contenus fantômes, mobile, métadonnées
+
+**Task:** Appliquer les correctifs P0 de l'audit ZNote.
+**Decision:**
+- Version EN retirée : `locales = ['fr']`, `/en/...` redirige en 308 vers `/fr/...` (`proxy.ts`), `LanguageSwitcher` supprimé. `dictionaries/en.json` conservé pour une future traduction.
+- Pseudo unique retenu : **W4ln3t** (la page `who-is-zcook` reste à réconcilier par l'auteur).
+- Catégories vides masquées dynamiquement (nav, accueil) : CTF réapparaîtra dès son premier contenu.
+- `generate-index.js` ignore les dossiers sans chapitre (os-dev-from-scratch n'est plus publié).
+- `playbooks/test.mdx` renommé `windows-local-credentials.mdx` ; dates ISO converties en JJ-MM-AAAA ; URLs cassées (DocketHive, Induction) réparées ; titre du dossier OSCP-LK renseigné.
+- Menu mobile (`components/MobileNav.tsx`, Sheet) et sommaire repliable en haut des articles sous `lg`.
+- `generateMetadata` (titre, description, canonical, OpenGraph) sur catégories, writeups, dossiers et chapitres ; template de titre `%s · ZNote`.
+- Sitemap reconstruit depuis `content/index.json` (FR seulement, chapitres inclus, pas de catégorie vide).
+**Alternatives considered:**
+- Servir le contenu FR sous /en (rejeté : contenu dupliqué, pas de traduction prévue).
+- Pseudo ZCook (rejeté : W4ln3t déjà présent sur toutes les signatures).
+**Status:** Active
+
+
+---
+
+## 2026-11-27 - Audit P1/P2 : Off-Log, tags, lecture, coloration serveur, couleur de marque
+
+**Task:** Appliquer les correctifs P1 et P2 de l'audit ZNote.
+**Decision:**
+- Nouvelle catégorie `off-log` (recap 20 labs, opinion IA, who-is-zcook, desormais-w4ln3t). Les humours restent dans Playbooks. Anciennes URLs redirigées en 308 (`MOVED` dans `proxy.ts`, avec `/playbooks/test`). Catégories centralisées dans `lib/categories.ts`.
+- Tags : 11 variantes normalisées, `Pentest` et `Easy` retirés (38 fichiers) ; tags cliquables (`components/TagList.tsx`), pages `/fr/tags` (« Techniques », dans la nav) et `/fr/tags/[tag]` (chapitres de dossiers inclus).
+- Kill chains « Complète » en bas d'article supprimées (31 fichiers, toutes avaient la kill chain du haut). « Summary » renommé « Résumé ». Erreurs de terme corrigées (404Bank : UAC bypass, WinRM SYSTEM ; Induction : mécanisme PrintSpoofer, Event ID 7045, callout).
+- Résumés : gardés longs et autosuffisants (choix de l'auteur), nouveau format accroche en gras + 2 paragraphes dans le skill. Flags laissés visibles (l'auteur gère le masquage).
+- Lecture : prose limitée à 72ch, code/tableaux pleine largeur ; ancres « # » sur h2-h4.
+- CodeBlock : Shiki côté serveur (`CodeBlock.tsx` serveur + `CodeBlockFrame.tsx` client), repli limité aux sorties ; pages de contenu en SSG (generateStaticParams).
+- Couleur : `--primary` dark = bleu du logo éclairci (oklch 0.7 0.15 258) ; effets décoratifs retirés (ping, rotation, flou, barres en dégradé, `animate-fade-in` non défini).
+- `generate-index.js` vérifie les liens (internes, public/, URLs, challenge_url) et fait échouer le build ; a révélé 3 liens cassés (image hsm-defense, 2 liens forensics vers un playbook inexistant).
+- `content/editorial-todo.md` : liste heuristique pour #6/#7/#8 (sorties en capture, échecs sans cause), à traiter par l'auteur.
+**Alternatives considered:**
+- Libellés dans le dictionnaire (rejeté : site FR uniquement, aucun gain).
+- Page « Techniques » séparée depuis lab-notions.md (rejeté pour l'instant : les pages de tags couvrent le besoin sans seconde source de vérité).
+- Raccourcir les résumés à 3-4 phrases (rejeté par l'auteur).
+**Status:** Active
+
+---
+
+## 2026-11-27 - Couleur de marque en deux tons
+
+**Decision:** `--brand` = bleu exact du logo `#004aad` (oklch 0.437 0.171 259.2) pour les éléments pleins avec texte blanc (8.1:1) : CTA de l'accueil, badges Dossier, numéro de chapitre au survol, chapitre actif, variantes `default` de Badge et Button. `--primary` = même teinte éclaircie (oklch 0.7 0.15 259.2, `#609efa`) pour le texte (7.3:1). La barre de progression reste en `--primary` (visibilité sur fond sombre).
+**Alternatives considered:** neutre d'origine (liens peu distincts du texte), bleu clair seul (couleur exacte du logo absente).
+**Status:** Active
