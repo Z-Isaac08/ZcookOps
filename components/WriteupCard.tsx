@@ -31,10 +31,10 @@ export function WriteupCard({ writeup, lang }: { writeup: WriteupMetadata; lang:
   };
 
   return (
-    <Link href={`/${lang}/${writeup.category}/${writeup.slug}`}>
-      <Card className="h-full hover:border-primary/50 transition-all duration-300 cursor-pointer flex flex-col bg-card/30 backdrop-blur-xs border-border/60 hover:shadow-lg hover:shadow-primary/5 hover:-translate-y-0.5 group relative overflow-hidden">
-        {/* Subtle hover accent bar */}
-        <div className="absolute top-0 left-0 right-0 h-0.5 bg-linear-to-r from-primary/80 via-primary to-primary/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+    <Link
+      href={`/${lang}/${writeup.category}/${writeup.folderSlug ? `${writeup.folderSlug}/` : ''}${writeup.slug}`}
+    >
+      <Card className="h-full hover:border-primary/50 transition-all duration-300 cursor-pointer flex flex-col bg-card/30 border-border/60 hover:shadow-lg hover:shadow-primary/5 group relative overflow-hidden">
 
         <CardHeader className="pt-6">
           <div className="flex justify-between items-start mb-3 gap-2">

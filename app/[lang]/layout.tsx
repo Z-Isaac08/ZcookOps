@@ -15,8 +15,10 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://znote.isaacncho.tech'),
-  title: 'ZNote',
-  description: 'Cybersecurity playbooks and writeups',
+  title: { default: 'ZNote', template: '%s · ZNote' },
+  description:
+    "Writeups de labs pentest, playbooks Active Directory et notes de sécurité offensive par W4ln3t.",
+  openGraph: { siteName: 'ZNote', locale: 'fr_FR', type: 'website' },
   icons: {
     icon: '/favicon.ico',
     apple: '/favicon.ico',

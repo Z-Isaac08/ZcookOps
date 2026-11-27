@@ -17,7 +17,11 @@ export function TableOfContents() {
     const elements = Array.from(document.querySelectorAll('h2, h3, h4'))
       .map(elem => ({
         id: elem.id,
-        text: elem.textContent || '',
+        // texte du titre sans l'ancre « # » ajoutée par MdxContent
+        text: Array.from(elem.childNodes)
+          .filter(n => !(n instanceof HTMLElement && n.hasAttribute('data-heading-anchor')))
+          .map(n => n.textContent)
+          .join(''),
         level: Number(elem.tagName.substring(1)),
       }))
       .filter(item => item.id);

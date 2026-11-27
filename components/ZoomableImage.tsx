@@ -21,7 +21,7 @@ export function ZoomableImage({ src, alt, ...props }: any) {
         />
         <span
           onClick={() => setIsOpen(true)}
-          className="absolute bottom-3 right-3 p-1.5 rounded-lg bg-slate-950/80 text-slate-200 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-xs flex items-center gap-1 text-xs"
+          className="absolute bottom-3 right-3 p-1.5 rounded-lg bg-slate-950/80 text-slate-200 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 text-xs"
         >
           <ZoomIn className="w-3.5 h-3.5" />
         </span>
@@ -29,7 +29,7 @@ export function ZoomableImage({ src, alt, ...props }: any) {
 
       {isOpen && (
         <span
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4 animate-fade-in cursor-zoom-out"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4 cursor-zoom-out"
           onClick={() => setIsOpen(false)}
         >
           <button

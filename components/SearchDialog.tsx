@@ -6,6 +6,7 @@ import {
   DialogContent,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { categoryLabel } from "@/lib/categories";
 import { ContentItem } from "@/lib/content";
 import { ArrowRight, FileText, Folder, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -21,11 +22,6 @@ interface SearchDialogProps {
   };
 }
 
-const categoryLabels: Record<string, string> = {
-  ctf: "CTF & Challenges",
-  "pentest-labs": "Pentest Labs",
-  playbooks: "Playbooks",
-};
 
 
 export function SearchDialog({ writeups, lang, dict }: SearchDialogProps) {
@@ -182,7 +178,7 @@ export function SearchDialog({ writeups, lang, dict }: SearchDialogProps) {
                 <div key={category}>
                   {/* Category header */}
                   <div className="px-4 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    {categoryLabels[category] || category}
+                    {categoryLabel(category)}
                   </div>
 
                   {/* Items */}

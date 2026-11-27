@@ -9,9 +9,7 @@ export function FolderCard({ folder, lang }: { folder: FolderMetadata; lang: str
 
   return (
     <Link href={`/${lang}/${folder.category}/${folder.slug}`}>
-      <Card className="h-full hover:border-primary/60 transition-all cursor-pointer flex flex-col bg-card/40 backdrop-blur-xs border-primary/20 hover:shadow-lg hover:shadow-primary/5 group relative overflow-hidden">
-        {/* Accent indicator line on top of folder card */}
-        <div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-primary/80 via-primary to-primary/40" />
+      <Card className="h-full hover:border-primary/60 transition-all cursor-pointer flex flex-col bg-card/40 border-primary/20 hover:shadow-lg hover:shadow-primary/5 group relative overflow-hidden">
 
 
 
@@ -20,7 +18,7 @@ export function FolderCard({ folder, lang }: { folder: FolderMetadata; lang: str
             <div className="flex flex-wrap gap-1.5 items-center">
               <Badge
                 variant="default"
-                className="text-[10px] uppercase font-bold py-0.5 px-2 leading-none bg-primary text-primary-foreground flex items-center gap-1"
+                className="text-[10px] uppercase font-bold py-0.5 px-2 leading-none bg-brand text-brand-foreground flex items-center gap-1"
               >
                 <Folder className="w-3 h-3 fill-current" />
                 {lang === 'fr' ? 'Dossier' : 'Folder'}

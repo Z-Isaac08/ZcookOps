@@ -1,8 +1,36 @@
 import { FolderCard } from '@/components/FolderCard';
 import { WriteupCard } from '@/components/WriteupCard';
-import { getWriteupsByCategory } from '@/lib/content';
-import { Locale, getDictionary } from '@/lib/i18n';
+import { CATEGORY_IDS, categoryLabel } from '@/lib/categories';
+import { getAllWriteups, getWriteupsByCategory } from '@/lib/content';
+import { Locale, defaultLocale, getDictionary } from '@/lib/i18n';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+
+export function generateStaticParams() {
+  const used = new Set(getAllWriteups(defaultLocale).map(w => w.category));
+  return CATEGORY_IDS.filter(id => used.has(id)).map(category => ({ category }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string; category: string }>;
+}): Promise<Metadata> {
+  const { lang, category } = (await params) as { lang: Locale; category: string };
+  const dict = await getDictionary(lang);
+  const info: Record<string, { title: string; description: string }> = {
+    ctf: dict.home.categories.ctf,
+    'pentest-labs': dict.home.categories.pentest,
+    playbooks: dict.home.categories.playbooks,
+    'off-log': dict.home.categories.offlog,
+  };
+  if (!info[category]) return {};
+  return {
+    title: info[category].title,
+    description: info[category].description,
+    alternates: { canonical: `/${lang}/${category}` },
+  };
+}
 
 export default async function CategoryPage({
   params,
@@ -11,37 +39,20 @@ export default async function CategoryPage({
 }) {
   const { lang, category } = (await params) as { lang: Locale; category: string };
 
-  const validCategories = ['ctf', 'pentest-labs', 'playbooks'];
-  if (!validCategories.includes(category)) {
+  if (!CATEGORY_IDS.includes(category)) {
     notFound();
   }
 
-  const dict = await getDictionary(lang);
   const items = getWriteupsByCategory(category, lang);
-
-  const categoryTitles: Record<string, string> = {
-    'ctf': dict.nav.ctf,
-    'pentest-labs': dict.nav.pentest,
-    'playbooks': dict.nav.playbooks,
-  };
-
 
   return (
     <main className="container mx-auto px-4 py-12 grow max-w-7xl">
       <div className="mb-12">
-        <h1 className="text-4xl font-bold mb-4">{categoryTitles[category]}</h1>
+        <h1 className="text-4xl font-bold mb-4">{categoryLabel(category)}</h1>
 
         <p className="text-muted-foreground text-lg">
           {items.length} {lang === 'fr' ? 'éléments disponibles' : 'items available'}.
         </p>
-
-        {lang === 'en' && items.length > 0 && (
-          <div className="mt-4 p-3 bg-muted/50 border border-border rounded-lg block w-full text-center">
-            <span className="text-sm text-muted-foreground">
-              <strong className="text-foreground">Note:</strong> All writeups and lab reports are currently only available in French.
-            </span>
-          </div>
-        )}
       </div>
 
       {items.length === 0 ? (

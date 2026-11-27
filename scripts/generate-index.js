@@ -3,7 +3,7 @@ const path = require('path');
 const matter = require('gray-matter');
 
 const contentDir = path.join(__dirname, '../content');
-const categories = ['ctf', 'pentest-labs', 'playbooks'];
+const categories = ['ctf', 'pentest-labs', 'playbooks', 'off-log'];
 
 
 function parseCustomDate(dateString) {
@@ -85,6 +85,9 @@ function generateIndex() {
           });
         }
 
+        // Un dossier sans chapitre n'est pas publié
+        if (items.length === 0) continue;
+
         // Sort folder items chronologically (oldest first, so Chapter 1 is the beginning)
         items.sort((a, b) => compareByDate(a, b, true));
 
@@ -137,7 +140,74 @@ function generateIndex() {
   const outputPath = path.join(contentDir, 'index.json');
   fs.writeFileSync(outputPath, JSON.stringify(allWriteups, null, 2), 'utf8');
   console.log(`Successfully generated index with ${allWriteups.length} items (writeups & folders).`);
+  return allWriteups;
 }
 
-generateIndex();
+// Vérifie les liens de tous les MDX : liens internes vers un contenu publié,
+// fichiers de public/ existants, URLs externes bien formées. Échoue le build sinon.
+function checkLinks(allWriteups) {
+  const publicDir = path.join(__dirname, '../public');
+  const validPaths = new Set(['/fr', '/fr/tags']);
+  for (const w of allWriteups) {
+    validPaths.add(`/fr/${w.category}`);
+    validPaths.add(`/fr/${w.category}/${w.slug}`);
+    for (const t of w.tags) validPaths.add(`/fr/tags/${encodeURIComponent(t)}`);
+    for (const item of w.items || []) {
+      validPaths.add(`/fr/${w.category}/${w.slug}/${item.slug}`);
+      for (const t of item.tags) validPaths.add(`/fr/tags/${encodeURIComponent(t)}`);
+    }
+  }
+
+  const isValidUrl = value => {
+    try {
+      return ['http:', 'https:'].includes(new URL(value).protocol);
+    } catch {
+      return false;
+    }
+  };
+
+  const errors = [];
+  const walk = dir => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(file);
+      if (!entry.isFile() || !entry.name.endsWith('.mdx')) continue;
+
+      const rel = path.relative(contentDir, file);
+      const { data, content } = matter(fs.readFileSync(file, 'utf8'));
+      if (data.challenge_url && !isValidUrl(data.challenge_url)) {
+        errors.push(`${rel}: challenge_url invalide "${data.challenge_url}"`);
+      }
+
+      const prose = content.replace(/```[\s\S]*?```/g, '').replace(/`[^`\n]*`/g, '');
+      for (const [, target] of prose.matchAll(/\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+        if (target.startsWith('#') || target.startsWith('mailto:')) continue;
+        if (/^https?:/.test(target)) {
+          if (!isValidUrl(target)) errors.push(`${rel}: URL invalide "${target}"`);
+        } else if (target.startsWith('/fr')) {
+          const route = decodeURI(target.split(/[#?]/)[0]).replace(/\/$/, '');
+          if (!validPaths.has(route)) errors.push(`${rel}: lien interne mort "${target}"`);
+        } else if (target.startsWith('/')) {
+          if (!fs.existsSync(path.join(publicDir, decodeURI(target)))) {
+            errors.push(`${rel}: fichier introuvable dans public/ "${target}"`);
+          }
+        } else {
+          errors.push(`${rel}: lien mal formé "${target}"`);
+        }
+      }
+    }
+  };
+  for (const category of categories) {
+    const dir = path.join(contentDir, category);
+    if (fs.existsSync(dir)) walk(dir);
+  }
+
+  if (errors.length > 0) {
+    console.error(`\n${errors.length} lien(s) cassé(s) :\n- ${errors.join('\n- ')}\n`);
+    process.exit(1);
+  }
+  console.log('Links OK.');
+}
+
+checkLinks(generateIndex());
 

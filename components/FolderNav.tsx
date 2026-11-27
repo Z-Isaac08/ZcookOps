@@ -1,3 +1,4 @@
+import { categoryLabel } from '@/lib/categories';
 import { FolderMetadata, WriteupMetadata } from '@/lib/content';
 import { ChevronLeft, ChevronRight, Folder, Home, Layers } from 'lucide-react';
 import Link from 'next/link';
@@ -24,12 +25,6 @@ export function FolderBreadcrumb({
   folder: FolderMetadata;
   currentTitle?: string;
 }) {
-  const categoryNames: Record<string, string> = {
-    'ctf': 'CTF',
-    'pentest-labs': 'Pentest Labs',
-    'playbooks': 'Playbooks',
-  };
-
 
   return (
     <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center text-sm text-muted-foreground gap-2">
@@ -38,7 +33,7 @@ export function FolderBreadcrumb({
       </Link>
       <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/40" />
       <Link href={`/${lang}/${category}`} className="hover:text-foreground transition-colors">
-        {categoryNames[category] || category}
+        {categoryLabel(category)}
       </Link>
       <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/40" />
       <Link href={`/${lang}/${category}/${folder.slug}`} className="hover:text-foreground transition-colors flex items-center gap-1">
@@ -136,7 +131,7 @@ export function FolderChapterSidebar({
                 href={`/${lang}/${category}/${folder.slug}/${item.slug}`}
                 className={`flex items-start gap-2.5 p-2 rounded-lg transition-colors ${
                   isActive
-                    ? 'bg-primary/15 text-primary font-medium border border-primary/20'
+                    ? 'bg-brand text-brand-foreground font-medium border border-brand'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
                 }`}
               >

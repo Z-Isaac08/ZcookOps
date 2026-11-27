@@ -3,15 +3,38 @@ import { FolderBreadcrumb } from '@/components/FolderNav';
 import { MdxContent } from '@/components/MdxContent';
 import { ScrollProgress } from '@/components/ScrollProgress';
 import { TableOfContents } from '@/components/TableOfContents';
+import { TagList } from '@/components/TagList';
 import { Badge } from '@/components/ui/badge';
 import { WriteupCard } from '@/components/WriteupCard';
 import { ZoomableImage } from '@/components/ZoomableImage';
-import { getFolder, getSimilarWriteups, getWriteup } from '@/lib/content';
-import { Locale, getDictionary } from '@/lib/i18n';
-import { ArrowRight, Calendar, Clock, Folder, Layers, Network, Tag } from 'lucide-react';
+import { categoryLabel } from '@/lib/categories';
+import { getAllWriteups, getFolder, getSimilarWriteups, getWriteup } from '@/lib/content';
+import { Locale, defaultLocale, getDictionary } from '@/lib/i18n';
+import { ArrowRight, Calendar, Clock, Folder, Layers, Network } from 'lucide-react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
+export function generateStaticParams() {
+  return getAllWriteups(defaultLocale).map(w => ({ category: w.category, slug: w.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string; category: string; slug: string }>;
+}): Promise<Metadata> {
+  const { lang, category, slug } = await params;
+  const meta = getFolder(category, slug) ?? getWriteup(category, slug)?.metadata;
+  if (!meta) return {};
+  const url = `/${lang}/${category}/${slug}`;
+  return {
+    title: meta.title,
+    description: meta.description,
+    alternates: { canonical: url },
+    openGraph: { title: meta.title, description: meta.description, type: 'article', url },
+  };
+}
 
 export default async function WriteupPage({
 
@@ -31,14 +54,13 @@ export default async function WriteupPage({
 
   if (folder) {
     return (
-      <div className="container mx-auto px-4 py-12 grow max-w-5xl animate-fade-in">
+      <div className="container mx-auto px-4 py-12 grow max-w-5xl">
         <FolderBreadcrumb lang={lang} category={category} folder={folder} />
 
-        <div className="bg-card/40 border border-primary/20 rounded-2xl p-6 md:p-10 mb-12 shadow-xl backdrop-blur-xs relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-linear-to-r from-primary via-primary/80 to-primary/30" />
+        <div className="bg-card/40 border border-primary/20 rounded-2xl p-6 md:p-10 mb-12 shadow-xl relative overflow-hidden">
 
           <div className="flex flex-wrap items-center gap-3 mb-6">
-            <Badge className="bg-primary text-primary-foreground font-bold tracking-wider uppercase flex items-center gap-1">
+            <Badge className="bg-brand text-brand-foreground font-bold tracking-wider uppercase flex items-center gap-1">
               <Folder className="w-3.5 h-3.5 fill-current" />
               {lang === 'fr' ? 'Dossier Multi-Parties' : 'Multi-Part Folder'}
             </Badge>
@@ -83,17 +105,7 @@ export default async function WriteupPage({
             {folder.description}
           </p>
 
-          <div className="flex flex-wrap gap-2">
-            {folder.tags.map(tag => (
-              <div
-                key={tag}
-                className="flex items-center text-xs bg-secondary/80 px-3 py-1.5 rounded-full text-secondary-foreground"
-              >
-                <Tag className="w-3 h-3 mr-1.5 text-primary" />
-                {tag}
-              </div>
-            ))}
-          </div>
+          <TagList tags={folder.tags} lang={lang} />
 
           {folder.image && (
             <div className="mt-8 pt-6 border-t border-border/40">
@@ -127,7 +139,7 @@ export default async function WriteupPage({
                 className="group flex flex-col md:flex-row md:items-center justify-between p-6 rounded-xl border border-border/60 hover:border-primary/50 bg-card/30 hover:bg-card/80 transition-all gap-4"
               >
                 <div className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary font-mono font-bold flex items-center justify-center shrink-0 text-base border border-primary/20 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary font-mono font-bold flex items-center justify-center shrink-0 text-base border border-primary/20 group-hover:bg-brand group-hover:text-brand-foreground transition-colors">
                     {index + 1}
                   </div>
                   <div>
@@ -172,21 +184,17 @@ export default async function WriteupPage({
   return (
     <>
       <ScrollProgress />
-      <div className="container mx-auto px-4 py-16 grow max-w-7xl animate-fade-in">
+      <div className="container mx-auto px-4 py-16 grow max-w-7xl">
         <div className="flex flex-col lg:flex-row gap-12">
           {/* Main Content */}
           <article className="grow max-w-4xl min-w-0">
             <header className="mb-12 border-b pb-8">
               <div className="flex flex-wrap items-center gap-6 mb-6">
-                <Badge variant="secondary" className="uppercase font-bold tracking-wider">
-                  {category === 'ctf'
-                    ? dict.nav.ctf
-                    : category === 'pentest-labs'
-                      ? dict.nav.pentest
-                      : category === 'playbooks'
-                        ? dict.nav.playbooks
-                        : category.replace('-', ' ')}
-                </Badge>
+                <Link href={`/${lang}/${category}`}>
+                  <Badge variant="secondary" className="uppercase font-bold tracking-wider hover:bg-secondary/70">
+                    {categoryLabel(category)}
+                  </Badge>
+                </Link>
                 {category !== 'playbooks' && writeup.metadata.difficulty && (
                   <Badge className="uppercase font-bold tracking-wider">
                     {writeup.metadata.difficulty}
@@ -224,18 +232,15 @@ export default async function WriteupPage({
                 {writeup.metadata.description}
               </p>
 
-              <div className="flex flex-wrap gap-2">
-                {writeup.metadata.tags.map(tag => (
-                  <div
-                    key={tag}
-                    className="flex items-center text-xs bg-muted px-3 py-1.5 rounded-full text-muted-foreground border border-border/40 hover:text-foreground transition-colors"
-                  >
-                    <Tag className="w-3 h-3 mr-2 text-primary/60" />
-                    {tag}
-                  </div>
-                ))}
-              </div>
+              <TagList tags={writeup.metadata.tags} lang={lang} />
             </header>
+
+            <details className="lg:hidden mb-8 rounded-xl border border-border/50 bg-card/30 p-4">
+              <summary className="cursor-pointer text-sm font-semibold">Sommaire</summary>
+              <div className="mt-4">
+                <TableOfContents />
+              </div>
+            </details>
 
             <MdxContent source={writeup.content} />
 

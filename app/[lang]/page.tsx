@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Cpu,
   Layers,
+  PenLine,
   Shield,
   Sparkles,
   Terminal,
@@ -43,7 +44,13 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
       count: getWriteupsByCategory('playbooks', lang).length,
       ...dict.home.categories.playbooks,
     },
-  ];
+    {
+      id: 'off-log',
+      icon: <PenLine className="w-8 h-8 text-primary" />,
+      count: getWriteupsByCategory('off-log', lang).length,
+      ...dict.home.categories.offlog,
+    },
+  ].filter(category => category.count > 0);
 
   const renderFormattedText = (text: string) => {
     return text.split('\n').map((line, lineIndex, arr) => {
@@ -77,15 +84,14 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
   };
 
   return (
-    <main className="container mx-auto px-4 py-12 md:py-20 grow max-w-7xl animate-fade-in">
+    <main className="container mx-auto px-4 py-12 md:py-20 grow max-w-7xl">
       {/* Hero Section */}
       <section className="max-w-4xl mx-auto text-center mb-20 relative">
         <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/25 text-primary text-xs font-semibold tracking-wide mb-8 shadow-sm">
           <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
             <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
           </span>
-          <span>Personal Cybersecurity Writeups & Research</span>
+          <span>Writeups & recherche en cybersécurité offensive</span>
         </div>
 
         <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight mb-8 leading-tight text-foreground">
@@ -100,7 +106,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
         <div className="flex flex-wrap items-center justify-center gap-4">
           <Link
             href={`/${lang}/pentest-labs`}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-semibold shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all hover:scale-105"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-brand text-brand-foreground font-semibold shadow-lg shadow-brand/20 hover:bg-brand/90 transition-all hover:scale-105"
           >
             <Shield className="w-4 h-4" />
             <span>{lang === 'fr' ? 'Explorer les Labs' : 'Explore Pentest Labs'}</span>
@@ -124,14 +130,15 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+        <div
+          className={`grid grid-cols-1 gap-6 mx-auto ${categories.length === 3 ? 'md:grid-cols-3 max-w-6xl' : 'md:grid-cols-2 max-w-4xl'}`}
+        >
           {categories.map(category => (
             <Link key={category.id} href={`/${lang}/${category.id}`}>
-              <Card className="h-full border-border/60 bg-card/40 backdrop-blur-xs transition-all duration-300 cursor-pointer hover:-translate-y-1 hover:shadow-xl hover:shadow-primary/5 hover:border-primary/40 group relative overflow-hidden flex flex-col">
-                <div className="absolute top-0 left-0 right-0 h-1 bg-linear-to-r from-transparent via-primary/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Card className="h-full border-border/60 bg-card/40 transition-all duration-300 cursor-pointer hover:shadow-xl hover:shadow-primary/5 hover:border-primary/40 group relative overflow-hidden flex flex-col">
                 <CardHeader>
                   <div className="flex items-center justify-between mb-4">
-                    <div className="p-3 rounded-xl bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110 group-hover:rotate-3 border border-primary/20">
+                    <div className="p-3 rounded-xl bg-primary/10 text-primary border border-primary/20">
                       {category.icon}
                     </div>
                     <Badge variant="secondary" className="text-xs font-bold font-mono">
@@ -187,7 +194,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
 
       {/* About Me Section */}
       <section className="max-w-5xl mx-auto border-t border-border/40 pt-16 pb-12">
-        <div className="bg-card/40 border border-border/60 rounded-2xl p-6 md:p-10 shadow-xl backdrop-blur-xs relative overflow-hidden">
+        <div className="bg-card/40 border border-border/60 rounded-2xl p-6 md:p-10 shadow-xl relative overflow-hidden">
           <div className="flex flex-col md:flex-row gap-10 items-center md:items-start">
             {/* Terminal Window Graphic */}
             <div className="w-full md:w-72 shrink-0 rounded-xl border border-slate-800 bg-slate-950 overflow-hidden shadow-2xl">

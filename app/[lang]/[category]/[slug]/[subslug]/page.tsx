@@ -6,12 +6,42 @@ import {
 import { MdxContent } from '@/components/MdxContent';
 import { ScrollProgress } from '@/components/ScrollProgress';
 import { TableOfContents } from '@/components/TableOfContents';
+import { TagList } from '@/components/TagList';
 import { Badge } from '@/components/ui/badge';
-import { getFolderWriteup } from '@/lib/content';
-import { Locale, getDictionary } from '@/lib/i18n';
-import { Calendar, Clock, Folder, Tag } from 'lucide-react';
+import { getAllWriteups, getFolderWriteup } from '@/lib/content';
+import { Locale, defaultLocale } from '@/lib/i18n';
+import { Calendar, Clock, Folder } from 'lucide-react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+
+export function generateStaticParams() {
+  return getAllWriteups(defaultLocale).flatMap(w =>
+    w.isFolder
+      ? w.items.map(item => ({ category: w.category, slug: w.slug, subslug: item.slug }))
+      : []
+  );
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ lang: string; category: string; slug: string; subslug: string }>;
+}): Promise<Metadata> {
+  const { lang, category, slug, subslug } = await params;
+  const chapter = getFolderWriteup(category, slug, subslug);
+  if (!chapter) return {};
+  const { metadata, folder } = chapter;
+  const title = `${metadata.title} (${folder.title})`;
+  const description = metadata.description || folder.description;
+  const url = `/${lang}/${category}/${slug}/${subslug}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, type: 'article', url },
+  };
+}
 
 export default async function FolderChapterPage({
   params,
@@ -26,7 +56,6 @@ export default async function FolderChapterPage({
   };
 
   const chapterData = getFolderWriteup(category, slug, subslug);
-  const dict = await getDictionary(lang);
 
   if (!chapterData) {
     notFound();
@@ -37,7 +66,7 @@ export default async function FolderChapterPage({
   return (
     <>
       <ScrollProgress />
-      <div className="container mx-auto px-4 py-12 grow max-w-7xl animate-fade-in">
+      <div className="container mx-auto px-4 py-12 grow max-w-7xl">
         <FolderBreadcrumb
           lang={lang}
           category={category}
@@ -51,7 +80,7 @@ export default async function FolderChapterPage({
             <header className="mb-12 border-b pb-8">
               <div className="flex flex-wrap items-center gap-3 mb-4">
                 <Link href={`/${lang}/${category}/${folder.slug}`}>
-                  <Badge className="bg-primary text-primary-foreground uppercase font-bold tracking-wider hover:bg-primary/90 flex items-center gap-1">
+                  <Badge className="bg-brand text-brand-foreground uppercase font-bold tracking-wider hover:bg-brand/90 flex items-center gap-1">
                     <Folder className="w-3.5 h-3.5 fill-current" />
                     {folder.title}
                   </Badge>
@@ -98,18 +127,23 @@ export default async function FolderChapterPage({
                 </p>
               )}
 
-              <div className="flex flex-wrap gap-2">
-                {metadata.tags.map(tag => (
-                  <div
-                    key={tag}
-                    className="flex items-center text-xs bg-muted px-3 py-1.5 rounded-full text-muted-foreground border border-border/40 hover:text-foreground transition-colors"
-                  >
-                    <Tag className="w-3 h-3 mr-2 text-primary/60" />
-                    {tag}
-                  </div>
-                ))}
-              </div>
+              <TagList tags={metadata.tags} lang={lang} />
             </header>
+
+            <details className="lg:hidden mb-8 rounded-xl border border-border/50 bg-card/30 p-4">
+              <summary className="cursor-pointer text-sm font-semibold">
+                {`Sommaire (chapitre ${chapterNumber} / ${totalChapters})`}
+              </summary>
+              <div className="mt-4">
+                <FolderChapterSidebar
+                  lang={lang}
+                  category={category}
+                  folder={folder}
+                  currentSlug={subslug}
+                />
+                <TableOfContents />
+              </div>
+            </details>
 
             <MdxContent source={content} />
 

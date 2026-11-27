@@ -31,6 +31,10 @@
       "playbooks": {
         "title": "Playbooks",
         "description": "Guides techniques approfondis, procédures et documentation des concepts de sécurité."
+      },
+      "offlog": {
+        "title": "Off-Log",
+        "description": "Bilans, opinions et coulisses : tout ce qui ne rentre ni dans un lab, ni dans un playbook."
       }
     }
   },
