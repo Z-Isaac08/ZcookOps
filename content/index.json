@@ -1,14 +1,30 @@
 [
   {
+    "isFolder": false,
+    "slug": "desormais-w4ln3t",
+    "title": "Désormais c'est W4ln3t (ou Walnet) : tout dépend de vous",
+    "date": "27-11-2026",
+    "tags": [
+      "W4ln3t",
+      "About",
+      "Humour",
+      "Origin Story",
+      "Lycoris Recoil"
+    ],
+    "category": "off-log",
+    "lang": "fr",
+    "description": "ZCook prend sa retraite. Pourquoi le pseudo a changé, d'où vient W4ln3t, et pourquoi vous avez le droit de l'écrire comme vous voulez.",
+    "readingTime": 2
+  },
+  {
     "isFolder": true,
     "slug": "OSCP-LK",
-    "title": "OSCP-LK",
+    "title": "OSCP-LK : machines style PEN-200",
     "date": "26-11-2026",
     "tags": [
       "OSCP",
       "OSCP-LK",
       "PEN-200",
-      "Pentest",
       "Enumeration",
       "Exploitation",
       "Privilege Escalation",
@@ -20,7 +36,7 @@
     "lang": "fr",
     "description": "OSCP-LK est un ensemble de machines virtuelles similaires aux laboratoires et à l'examen PEN 200, conçu pour vous aider à perfectionner vos techniques d'énumération, de réflexion créative et d'exploitation. Ces machines ont été pensées pour être encore plus proches de l'environnement OSCP que certaines machines présentes dans les listes similaires.",
     "platform": "HackSmarter",
-    "readingTime": 61,
+    "readingTime": 60,
     "items": [
       {
         "slug": "lab-forensics",
@@ -33,7 +49,7 @@
           "Targeted Kerberoasting",
           "Microsoft Access",
           "office2john",
-          "Binary Path Hijacking",
+          "BinPath Hijacking",
           "Mimikatz",
           "LSA Secrets",
           "SeDebugPrivilege",
@@ -44,8 +60,7 @@
           "Pass-the-Ticket",
           "DCSync",
           "HackSmarter",
-          "Windows",
-          "Pentest"
+          "Windows"
         ],
         "category": "pentest-labs",
         "lang": "fr",
@@ -81,7 +96,7 @@
         "description": "Lab standalone Windows (hors domaine) de style OSCP : un processus d'onboarding exposé via SMB révèle un mot de passe par défaut et la liste des nouveaux employés. Un spray permet d'accéder à un partage IT contenant une base KeePass chiffrée. Une fois le mot de passe cassé, les credentials récupérés ouvrent un accès WinRM puis MSSQL où l'impersonation de sa active xp_cmdshell. Depuis un shell sysadmin, DeadPotato abuse de SeImpersonatePrivilege pour dumper les LSA Secrets en mémoire et récupérer le mot de passe de sysadmin en clair.",
         "difficulty": "easy",
         "platform": "HackSmarter",
-        "readingTime": 17
+        "readingTime": 16
       },
       {
         "slug": "lab-messenger",
@@ -89,7 +104,6 @@
         "title": "Lab Messenger : Kerberoasting, SeBackupPrivilege & DCSync via WriteDacl",
         "date": "21-10-2026",
         "tags": [
-          "Pentest",
           "Active Directory",
           "Kerberoasting",
           "SeBackupPrivilege",
@@ -114,7 +128,6 @@
         "title": "Lab Induction : LFI, Analyse de Code Source et BinPath Hijacking",
         "date": "24-10-2026",
         "tags": [
-          "Pentest",
           "LFI",
           "SMB",
           "Source Code Analysis",
@@ -139,7 +152,6 @@
     "title": "Lab Forgery : Git Secrets, Double Pivot Ligolo et Désérialisation Java",
     "date": "24-11-2026",
     "tags": [
-      "Pentest",
       "Linux",
       "rsync",
       "Gitea",
@@ -147,7 +159,7 @@
       "GTFOBins",
       "Ligolo-ng",
       "Pivoting",
-      "tar wildcard",
+      "Tar Wildcard Injection",
       "Java Deserialization",
       "CreedCTF"
     ],
@@ -160,7 +172,7 @@
   },
   {
     "isFolder": false,
-    "slug": "test",
+    "slug": "windows-local-credentials",
     "title": "Windows Local Credentials : Magasins, Ruches et Extraction",
     "date": "01-11-2026",
     "tags": [
@@ -221,15 +233,14 @@
       "Linux Capabilities",
       "cap_setuid",
       "Python",
-      "Privilege Escalation",
-      "Easy"
+      "Privilege Escalation"
     ],
     "category": "pentest-labs",
     "lang": "fr",
     "description": "Machine Linux Easy HackTheBox : un dashboard de sécurité expose une IDOR sur ses captures réseau. Le fichier PCAP de l'ID 0 contient une session FTP en clair avec des credentials valides. Une fois connecté en SSH, python3.8 est configuré avec la capability cap_setuid, permettant de changer d'UID vers root en une ligne.",
     "difficulty": "easy",
     "platform": "HackTheBox",
-    "readingTime": 9
+    "readingTime": 8
   },
   {
     "isFolder": false,
@@ -237,12 +248,11 @@
     "title": "Lab StellarComms : Privilege Escalation AD via WriteOwner, gMSA et DCSync",
     "date": "10-10-2026",
     "tags": [
-      "Pentest",
       "Active Directory",
       "BloodHound",
       "WriteOwner",
       "ForceChangePassword",
-      "WriteDACL",
+      "WriteDacl",
       "gMSA",
       "DCSync",
       "FTP",
@@ -256,7 +266,7 @@
     "description": "Compromission d'un domaine Active Directory depuis un compte junior sans mot de passe connu : FTP anonyme expose un guide utilisateur avec le mot de passe par défaut, BloodHound cartographie deux chemins d'escalade ACL distincts (WriteOwner puis WriteDACL), l'extraction de credentials Firefox permet le pivot latéral vers astro.researcher, et la lecture du mot de passe gMSA de SATLINK-SERVICE$ conduit à un DCSync total du domaine stellarcomms.local.",
     "difficulty": "medium",
     "platform": "HackSmarter",
-    "readingTime": 15
+    "readingTime": 14
   },
   {
     "isFolder": false,
@@ -280,8 +290,7 @@
       "Protocol Transition",
       "DCSync",
       "HackSmarter",
-      "Windows",
-      "Pentest"
+      "Windows"
     ],
     "category": "pentest-labs",
     "lang": "fr",
@@ -317,7 +326,7 @@
     "description": "Pentest d'un contrôleur de domaine universitaire (VM locale) : découverte d'une clé AES sur une console web étudiante, username spraying, enchaînement de droits AddSelf et AddMember pour accéder à un partage verrouillé et déchiffrer le mot de passe d'un étudiant, contournement d'une restriction de connexion via le groupe Restricted_Remote, découverte de credentials WinLogon via PrivescCheck, analyse d'un logiciel Windows sous Linux avec Wine pour en extraire des identifiants cachés, et compromission finale du domaine via une délégation contrainte avec transition de protocole (S4U2Self/S4U2Proxy).",
     "difficulty": "easy",
     "platform": "Subzero / BuyMeACoffee",
-    "readingTime": 19
+    "readingTime": 18
   },
   {
     "isFolder": false,
@@ -334,7 +343,7 @@
       "Course à l'IA",
       "Cognitive Debt"
     ],
-    "category": "playbooks",
+    "category": "off-log",
     "lang": "fr",
     "description": "Un essai personnel sur la course effrénée à l'intelligence artificielle, l'atrophie cognitive qu'elle installe chez ses utilisateurs, le problème de l'alignement, et ce que l'incident Hugging Face de juillet 2026 révèle concrètement sur les limites du contrôle qu'on croit exercer sur ces systèmes.",
     "readingTime": 14
@@ -385,8 +394,7 @@
       "ESC4",
       "Certipy",
       "HackSmarter",
-      "Windows",
-      "Pentest"
+      "Windows"
     ],
     "category": "pentest-labs",
     "lang": "fr",
@@ -414,8 +422,7 @@
       "KeePass",
       "HackSmarter",
       "Windows",
-      "Linux",
-      "Pentest"
+      "Linux"
     ],
     "category": "pentest-labs",
     "lang": "fr",
@@ -440,8 +447,7 @@
       "Kerberos",
       "PowerShell History",
       "HackSmarter",
-      "Windows",
-      "Pentest"
+      "Windows"
     ],
     "category": "pentest-labs",
     "lang": "fr",
@@ -468,8 +474,7 @@
       "SeImpersonatePrivilege",
       "DeadPotato",
       "HackSmarter",
-      "Windows",
-      "Pentest"
+      "Windows"
     ],
     "category": "pentest-labs",
     "lang": "fr",
@@ -479,27 +484,6 @@
     "readingTime": 15
   },
   {
-    "isFolder": true,
-    "slug": "os-dev-from-scratch",
-    "title": "Création d'un Système d'Exploitation x86 (OS Development)",
-    "date": "22-08-2026",
-    "tags": [
-      "OS Development",
-      "Assembly x86",
-      "C",
-      "Low-Level",
-      "Kernel",
-      "Bootloader",
-      "GDT"
-    ],
-    "category": "playbooks",
-    "lang": "fr",
-    "description": "Série de playbooks techniques pas à pas pour concevoir un système d'exploitation à partir de zéro : du Master Boot Record (MBR) au mode protégé 32 bits, la GDT, l'IDT et un noyau minimal en C.",
-    "platform": "Bare Metal / QEMU",
-    "readingTime": 0,
-    "items": []
-  },
-  {
     "isFolder": false,
     "slug": "kerberos",
     "title": "Kerberos : Le Protocole, les Internals et les Attaques en Environnement Active Directory",
@@ -507,7 +491,7 @@
     "tags": [
       "Active Directory",
       "Kerberos",
-      "ASREPRoast",
+      "AS-REP Roasting",
       "Kerberoasting",
       "Golden Ticket",
       "Silver Ticket",
@@ -545,8 +529,7 @@
       "Certipy",
       "MSSQL",
       "HackSmarter",
-      "Windows",
-      "Pentest"
+      "Windows"
     ],
     "category": "pentest-labs",
     "lang": "fr",
@@ -562,7 +545,7 @@
     "date": "08-08-2026",
     "tags": [
       "Active Directory",
-      "ACL",
+      "ACL Abuse",
       "GenericAll",
       "GenericWrite",
       "WriteDacl",
@@ -597,8 +580,7 @@
       "Certipy",
       "LDAP Shell",
       "HackSmarter",
-      "Windows",
-      "Pentest"
+      "Windows"
     ],
     "category": "pentest-labs",
     "lang": "fr",
@@ -623,15 +605,14 @@
       "ESC1",
       "Certipy",
       "HackSmarter",
-      "Windows",
-      "Pentest"
+      "Windows"
     ],
     "category": "pentest-labs",
     "lang": "fr",
     "description": "Pentest Active Directory en scénario assumed breach avec des credentials de phishing : découverte d'un PDF protégé sur un partage RH révélant le mot de passe par défaut de l'entreprise, password spraying réussi sur un compte, abus d'une double chaîne d'ACL (GenericAll puis ForceChangePassword) cartographiée avec BloodHound, et élévation finale à l'Administrateur du domaine via une vulnérabilité ESC1 sur un template de certificat ADCS.",
     "difficulty": "easy",
     "platform": "HackSmarter",
-    "readingTime": 13
+    "readingTime": 12
   },
   {
     "isFolder": false,
@@ -643,20 +624,19 @@
       "Kerbrute",
       "AS-REP Roasting",
       "BloodHound",
-      "Abus d'ACL",
+      "ACL Abuse",
       "bloodyAD",
       "SeImpersonatePrivilege",
       "Potato",
       "CreedCTF",
-      "Windows",
-      "Pentest"
+      "Windows"
     ],
     "category": "pentest-labs",
     "lang": "fr",
     "description": "Pentest black-box d'un domaine Active Directory d'une entreprise énergétique : durcissement SMB contourné via énumération d'utilisateurs Kerberos avec Kerbrute, AS-REP Roasting nécessitant une wordlist personnalisée et des règles hashcat, abus d'une chaîne d'ACL (WriteOwner/GenericAll/ForceChangePassword) cartographiée avec BloodHound et exploitée via bloodyAD, puis élévation locale à SYSTEM via SeImpersonatePrivilege et DeadPotato pour une compromission complète.",
     "difficulty": "easy",
     "platform": "CreedCTF",
-    "readingTime": 15
+    "readingTime": 14
   },
   {
     "isFolder": false,
@@ -666,14 +646,13 @@
     "tags": [
       "Active Directory",
       "RID Brute Force",
-      "ASREP Roasting",
+      "AS-REP Roasting",
       "Kerberoasting",
       "DCSync",
       "Pass-the-Hash",
       "Evil-WinRM",
       "TryHackMe",
-      "Windows",
-      "Pentest"
+      "Windows"
     ],
     "category": "pentest-labs",
     "lang": "fr",
@@ -688,7 +667,6 @@
     "title": "Lab VulnNet Active : Redis NTLM Coercion, Script Hijacking et GodPotato",
     "date": "28-07-2026",
     "tags": [
-      "Pentest",
       "Redis",
       "NTLM Coercion",
       "Responder",
@@ -696,7 +674,7 @@
       "Script Hijacking",
       "SeImpersonatePrivilege",
       "GodPotato",
-      "PrivEsc",
+      "Privilege Escalation",
       "TryHackMe",
       "Windows",
       "Active Directory"
@@ -721,7 +699,7 @@
       "Apprentissage",
       "Milestone"
     ],
-    "category": "playbooks",
+    "category": "off-log",
     "lang": "fr",
     "description": "Le cap des 20 labs. Pas un bilan de techniques, pas une liste de flags. Juste ce que ça fait d'arriver là, ce qu'on apprend sur soi-même, et pourquoi la suite s'annonce différente.",
     "readingTime": 6
@@ -732,7 +710,6 @@
     "title": "Lab HealthSmarter : Credential Stuffing, MFA Bypass et Blind XSS vers le Panel Admin",
     "date": "17-07-2026",
     "tags": [
-      "Pentest",
       "Brute Force",
       "Credential Stuffing",
       "MFA Bypass",
@@ -757,14 +734,13 @@
     "date": "07-07-2026",
     "tags": [
       "Active Directory",
-      "ASREP Roasting",
+      "AS-REP Roasting",
       "Evil-WinRM",
       "XOR Obfuscation",
       "DCSync",
       "Pass-the-Hash",
       "Kerberos",
       "CreedCTF",
-      "Pentest",
       "Windows"
     ],
     "category": "pentest-labs",
@@ -780,14 +756,13 @@
     "title": "Lab Filename : SQLi par Nom de Fichier FTP, Dump de Credentials et ftp Shell Escape",
     "date": "06-07-2026",
     "tags": [
-      "Pentest",
       "FTP",
       "SQL Injection",
       "UNION SELECT",
       "MariaDB",
       "SSH",
       "GTFOBins",
-      "PrivEsc",
+      "Privilege Escalation",
       "CreedCTF",
       "Linux"
     ],
@@ -796,7 +771,7 @@
     "description": "Exploitation d'un serveur de fichiers public : injection SQL via le nom d'un fichier déposé en FTP, énumération complète de la base MariaDB par UNION SELECT, récupération des credentials SSH de reno dans une table secret, et élévation de privilèges root via un shell escape dans ftp (GTFOBins).",
     "difficulty": "easy",
     "platform": "CreedCTF",
-    "readingTime": 14
+    "readingTime": 13
   },
   {
     "isFolder": false,
@@ -804,7 +779,6 @@
     "title": "Lab DocketHive : LFI via PHP Wrapper sur un Endpoint de Téléchargement Mal Filtré",
     "date": "05-07-2026",
     "tags": [
-      "Pentest",
       "LFI",
       "Path Traversal",
       "PHP Wrapper",
@@ -828,14 +802,13 @@
     "date": "02-07-2026",
     "tags": [
       "Active Directory",
-      "RID Brute",
+      "RID Brute Force",
       "Password Spraying",
       "Kerberoasting",
       "Pass-the-Hash",
       "psexec",
       "SMB",
       "TryHackMe",
-      "Pentest",
       "Windows"
     ],
     "category": "pentest-labs",
@@ -843,7 +816,7 @@
     "description": "Pentest black-box d'un Contrôleur de Domaine Windows Server 2022 : énumération via session invitée et RID brute-force, password spraying sur la liste des utilisateurs, kerberoasting du compte file_svc, découverte de hashes machine dans un partage backup, et accès SYSTEM via Pass-the-Hash avec psexec.",
     "difficulty": "easy",
     "platform": "TryHackMe",
-    "readingTime": 12
+    "readingTime": 11
   },
   {
     "isFolder": false,
@@ -859,7 +832,6 @@
       "Pass-the-Hash",
       "SMB",
       "CreedCTF",
-      "Pentest",
       "Windows"
     ],
     "category": "pentest-labs",
@@ -875,7 +847,6 @@
     "title": "Range HookLink : 7 Flags sur une Stack Multi-Services de Dating App",
     "date": "19-06-2026",
     "tags": [
-      "Pentest",
       "IDOR",
       "Mass Assignment",
       "Password Reset Leak",
@@ -898,7 +869,6 @@
     "title": "Lab NewsForge : OS Command Injection dans la Recherche et Bypass d'Autorisation",
     "date": "18-06-2026",
     "tags": [
-      "Pentest",
       "OS Command Injection",
       "CWE-78",
       "Broken Access Control",
@@ -920,7 +890,6 @@
     "title": "Lab BombThreat : SQLi + MFA Leak + JWT alg=none pour Désamorcer une Bombe Fictive",
     "date": "17-06-2026",
     "tags": [
-      "Pentest",
       "SQL Injection",
       "MFA Bypass",
       "JWT",
@@ -942,7 +911,6 @@
     "title": "Lab Inked : Password Reset Poisoning vers SSTI Twig et Shell sur un CRM de Salon de Tatouage",
     "date": "16-06-2026",
     "tags": [
-      "Pentest",
       "Password Reset Poisoning",
       "Host Header Injection",
       "SSTI",
@@ -957,7 +925,7 @@
     "description": "Pentest d'un salon de tatouage en ligne : découverte d'un sous-domaine admin par virtual host fuzzing, capture d'un token de réinitialisation via Password Reset Poisoning (Host Header Injection), accès au dashboard staff, puis RCE via une SSTI Twig dans le formulaire de prise de rendez-vous.",
     "difficulty": "medium",
     "platform": "Webverse",
-    "readingTime": 11
+    "readingTime": 10
   },
   {
     "isFolder": false,
@@ -965,7 +933,6 @@
     "title": "Lab PhotoStore : RCE via Injection de Commande dans les Métadonnées EXIF",
     "date": "16-06-2026",
     "tags": [
-      "Pentest",
       "RCE",
       "EXIF",
       "Metadata Injection",
@@ -996,7 +963,6 @@
       "Impacket",
       "Hashcat",
       "HackSmarter",
-      "Pentest",
       "Windows"
     ],
     "category": "pentest-labs",
@@ -1004,7 +970,7 @@
     "description": "Pentest interne black box d'un domaine Active Directory : fuite de credentials via un partage SMB accessible aux invités, réutilisation de mot de passe vers un compte Domain Admin, Kerberoasting d'un compte de service et extraction du hash krbtgt via DCSync.",
     "difficulty": "easy",
     "platform": "HackSmarter",
-    "readingTime": 13
+    "readingTime": 12
   },
   {
     "isFolder": false,
@@ -1012,14 +978,13 @@
     "title": "Lab Tech Support : Du Partage SMB Anonyme au Shell Root via Subrion CMS",
     "date": "13-06-2026",
     "tags": [
-      "Pentest",
       "SMB",
       "Subrion",
       "CVE-2018-19422",
       "File Upload",
       "RCE",
       "iconv",
-      "PrivEsc",
+      "Privilege Escalation",
       "GTFOBins",
       "TryHackMe",
       "WordPress"
@@ -1029,7 +994,7 @@
     "description": "Pentest d'un serveur Linux hébergeant un site scam en développement : fuite de credentials via un partage SMB anonyme, décodage, exploitation d'un Arbitrary File Upload sur Subrion CMS 4.2.1 (CVE-2018-19422), récupération du mot de passe WordPress depuis wp-config.php, et lecture du flag root via iconv en sudo NOPASSWD.",
     "difficulty": "easy",
     "platform": "TryHackMe",
-    "readingTime": 11
+    "readingTime": 10
   },
   {
     "isFolder": false,
@@ -1046,7 +1011,6 @@
       "DCSync",
       "Golden Ticket",
       "HackSmarter",
-      "Pentest",
       "Windows"
     ],
     "category": "pentest-labs",
@@ -1062,13 +1026,12 @@
     "title": "Lab Exception : Exploitation CVE-2021-22911 & PrivEsc Nano",
     "date": "17-05-2026",
     "tags": [
-      "Pentest",
       "NoSQL Injection",
       "CVE-2021-22911",
       "Rocket.Chat",
       "RCE",
       "SSH",
-      "PrivEsc",
+      "Privilege Escalation",
       "Nano",
       "Shell Escape",
       "HackSmarter"
@@ -1086,16 +1049,15 @@
     "title": "Lab CyberLens : Exploitation Apache Tika & AlwaysInstallElevated",
     "date": "11-05-2026",
     "tags": [
-      "Pentest",
       "Windows",
       "Apache Tika",
       "CVE-2018-1335",
       "RCE",
-      "PrivEsc",
+      "Privilege Escalation",
       "AlwaysInstallElevated",
       "Metasploit",
       "msfvenom",
-      "THM"
+      "TryHackMe"
     ],
     "category": "pentest-labs",
     "lang": "fr",
@@ -1103,6 +1065,60 @@
     "difficulty": "easy",
     "platform": "TryHackMe",
     "readingTime": 8
+  },
+  {
+    "isFolder": false,
+    "slug": "hashcat-vs-john",
+    "title": "Hashcat vs John the Ripper : La Battle Finale",
+    "date": "11-05-2026",
+    "tags": [
+      "Cracking",
+      "Hashcat",
+      "John the Ripper",
+      "Humour",
+      "GPU vs CPU",
+      "Password Cracking",
+      "Walkthrough"
+    ],
+    "category": "playbooks",
+    "lang": "fr",
+    "description": "Le match du siècle entre le vieux sage John et le monstre de puissance Hashcat. Qui va broyer tes hashes le plus vite ? Spoiler : c'est compliqué, et on va t'expliquer pourquoi avec des commandes et beaucoup trop d'analogies.",
+    "readingTime": 9
+  },
+  {
+    "isFolder": false,
+    "slug": "hate-bin-exp",
+    "title": "L'Exploitation Binaire : Le Domaine que je Déteste (Mais qui est Objectivement Impressionnant)",
+    "date": "11-05-2026",
+    "tags": [
+      "Binary Exploitation",
+      "Humour",
+      "Buffer Overflow",
+      "GDB",
+      "ELF"
+    ],
+    "category": "playbooks",
+    "lang": "fr",
+    "description": "L'exploitation binaire c'est brillant, c'est puissant, c'est le summum de la compréhension système. C'est aussi de l'hexadécimal, des registres CPU, des ELF et des strings cryptiques. Et franchement j'aime pas ça. Voilà pourquoi.",
+    "readingTime": 7
+  },
+  {
+    "isFolder": false,
+    "slug": "who-is-zcook",
+    "title": "Qui est ZCook ? (La Question que Personne n'a Posée Mais à laquelle Je Vais Répondre Quand Même)",
+    "date": "11-05-2026",
+    "tags": [
+      "ZCook",
+      "About",
+      "Humour",
+      "Cybersécurité",
+      "Côte d'Ivoire",
+      "Origin Story"
+    ],
+    "category": "off-log",
+    "lang": "fr",
+    "description": "Une tentative sérieuse de répondre à une question existentielle : qui est ZCook ? Est-ce un hacker ? Un étudiant ? Un cuisinier ? Spoiler : c'est compliqué.",
+    "readingTime": 5
   },
   {
     "isFolder": false,
@@ -1134,8 +1150,7 @@
     "title": "Lab Polution : Prototype Pollution & Account Takeover",
     "date": "01-05-2026",
     "tags": [
-      "Pentest",
-      "NodeJS",
+      "Node.js",
       "Prototype Pollution",
       "DOM XSS",
       "Cookie Hijacking",
@@ -1154,7 +1169,6 @@
     "title": "Lab Samurai : Exploitation Joomla & Élévation de Privilèges",
     "date": "29-04-2026",
     "tags": [
-      "Pentest",
       "Joomla",
       "CVE-2023-23752",
       "Privilege Escalation",
@@ -1168,59 +1182,5 @@
     "difficulty": "easy",
     "platform": "HackSmarter",
     "readingTime": 10
-  },
-  {
-    "isFolder": false,
-    "slug": "hashcat-vs-john",
-    "title": "Hashcat vs John the Ripper : La Battle Finale",
-    "date": "2026-05-11",
-    "tags": [
-      "Cracking",
-      "Hashcat",
-      "John the Ripper",
-      "Humour",
-      "GPU vs CPU",
-      "Password Cracking",
-      "Walkthrough"
-    ],
-    "category": "playbooks",
-    "lang": "fr",
-    "description": "Le match du siècle entre le vieux sage John et le monstre de puissance Hashcat. Qui va broyer tes hashes le plus vite ? Spoiler : c'est compliqué, et on va t'expliquer pourquoi avec des commandes et beaucoup trop d'analogies.",
-    "readingTime": 9
-  },
-  {
-    "isFolder": false,
-    "slug": "hate-bin-exp",
-    "title": "L'Exploitation Binaire : Le Domaine que je Déteste (Mais qui est Objectivement Impressionnant)",
-    "date": "2026-05-11",
-    "tags": [
-      "Binary Exploitation",
-      "Humour",
-      "Buffer Overflow",
-      "GDB",
-      "ELF"
-    ],
-    "category": "playbooks",
-    "lang": "fr",
-    "description": "L'exploitation binaire c'est brillant, c'est puissant, c'est le summum de la compréhension système. C'est aussi de l'hexadécimal, des registres CPU, des ELF et des strings cryptiques. Et franchement j'aime pas ça. Voilà pourquoi.",
-    "readingTime": 7
-  },
-  {
-    "isFolder": false,
-    "slug": "who-is-zcook",
-    "title": "Qui est ZCook ? (La Question que Personne n'a Posée Mais à laquelle Je Vais Répondre Quand Même)",
-    "date": "2026-05-11",
-    "tags": [
-      "ZCook",
-      "About",
-      "Humour",
-      "Cybersécurité",
-      "Côte d'Ivoire",
-      "Origin Story"
-    ],
-    "category": "playbooks",
-    "lang": "fr",
-    "description": "Une tentative sérieuse de répondre à une question existentielle : qui est ZCook ? Est-ce un hacker ? Un étudiant ? Un cuisinier ? Spoiler : c'est compliqué.",
-    "readingTime": 5
   }
 ]
