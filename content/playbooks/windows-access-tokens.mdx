@@ -1,0 +1,566 @@
+---
+title: 'Windows Access Tokens : Anatomie, UAC et Abus'
+date: '11-11-2026'
+tags:
+  [
+    'Access Tokens',
+    'SeImpersonatePrivilege',
+    'Potato Attacks',
+    'UAC',
+    'Token Impersonation',
+    'Privilege Escalation',
+    'Windows Internals',
+    'Windows',
+  ]
+category: 'playbooks'
+lang: 'fr'
+description: "Référence sur les Access Tokens Windows : anatomie (SID, groupes, privilèges, Integrity Level), UAC et tokens liés, types et niveaux d'impersonation, privilèges dangereux, énumération et abus (Potato attacks, Incognito, token::elevate)."
+---
+
+## Introduction
+
+Un Access Token est l'objet noyau qui représente l'identité de sécurité d'un processus ou d'un thread sous Windows. Toute décision d'accès (ouvrir un fichier, créer un processus, appeler une API système) est prise par le noyau en comparant le token du demandeur avec la DACL de la ressource cible. Comprendre la structure d'un token, ce qu'il contient et comment il peut être manipulé est fondamental pour les opérations offensives : un attaquant qui contrôle un processus peut hériter ou voler son token, s'élever en SYSTEM ou usurper l'identité d'un autre utilisateur.
+
+Ce playbook couvre l'anatomie d'un token (User SID, groupes, privilèges, Integrity Level, Authentication ID), le mécanisme UAC (token filtré et token lié, `consent.exe`, UAC à distance), les deux types de tokens et leurs variantes, les quatre niveaux d'impersonation, les privilèges offensivement dangereux, l'énumération pratique, et enfin les techniques d'abus : `token::elevate`, Incognito et la famille des Potato.
+
+Il complète le [playbook Windows Local Credentials](/fr/playbooks/windows-local-credentials) (où vivent les secrets que ces privilèges permettent d'extraire) et le [playbook NTLM](/fr/playbooks/ntlm) (Pass-the-Hash et restrictions UAC à distance).
+
+Référence : [Microsoft Learn : Access Tokens](https://learn.microsoft.com/en-us/windows/win32/secauthz/access-tokens)
+
+---
+
+## I. Anatomie d'un Access Token
+
+Lorsqu'une Logon Session est créée par LSASS, un **Primary Token** est généré et attaché au premier processus de la session (`userinit.exe`). Tous les processus lancés depuis cette session héritent d'une copie de ce token. Le token est un objet noyau ; on n'y accède qu'à travers des handles et des API Win32.
+
+### Champs principaux
+
+**User SID** : SID de l'utilisateur propriétaire du token. C'est le SID évalué en premier lors d'une vérification d'accès.
+
+**Group SIDs** : liste des groupes dont l'utilisateur est membre, avec des attributs pour chaque entrée :
+
+- `SE_GROUP_ENABLED` : le groupe est actif dans ce token
+- `SE_GROUP_MANDATORY` : le groupe ne peut pas être désactivé via `AdjustTokenGroups`
+- `SE_GROUP_ENABLED_BY_DEFAULT` : activé par défaut, peut être désactivé
+- `SE_GROUP_OWNER` : l'utilisateur peut utiliser ce SID comme propriétaire d'un objet
+- `SE_GROUP_USE_FOR_DENY_ONLY` : SID présent uniquement pour les ACE de refus, jamais pour accorder un accès
+
+**Privileges** : liste des privilèges avec leur état (`Enabled`, `Disabled`). Un privilège présent mais `Disabled` peut être activé à la demande par le processus lui-même via `AdjustTokenPrivileges`.
+
+> [!IMPORTANT]
+> La distinction à retenir en lab : un privilège **Disabled** est exploitable (on l'active, et la plupart des outils le font seuls), un privilège **absent** du token ne l'est pas. `whoami /priv` n'affiche que les privilèges présents : tout ce qui y figure, même `Disabled`, est utilisable.
+
+**Integrity Level (IL)** : niveaux d'intégrité obligatoires (Mandatory Integrity Control), introduits avec Windows Vista. Ils s'ajoutent aux DACL : par défaut, la règle est **No-Write-Up**. Un processus ne peut pas écrire dans un objet de niveau supérieur au sien, même si la DACL l'y autorise ; la lecture reste généralement possible.
+
+| Niveau    | Valeur | Usage typique                                     |
+| --------- | ------ | ------------------------------------------------- |
+| Untrusted | 0x0000 | Sandbox extrême (peu utilisé)                     |
+| Low       | 0x1000 | Navigateurs en mode protégé, sandboxes            |
+| Medium    | 0x2000 | Utilisateurs standard, administrateurs non élevés |
+| High      | 0x3000 | Processus élevés (UAC approuvé)                   |
+| System    | 0x4000 | Services système, LSASS                           |
+
+Référence : [Microsoft Learn : Mandatory Integrity Control](https://learn.microsoft.com/en-us/windows/win32/secauthz/mandatory-integrity-control)
+
+**Restricted SIDs** : liste optionnelle qui, si présente, restreint l'accès aux seules ressources accessibles à la fois par les SIDs normaux ET les restricted SIDs. Utilisé pour les sandboxes.
+
+**Default DACL** : DACL appliquée par défaut aux objets créés par ce token (si aucune DACL explicite n'est spécifiée).
+
+**Token Owner** : SID utilisé comme propriétaire des objets créés. Généralement le User SID ou le groupe principal.
+
+**Authentication ID** : LUID de la Logon Session d'origine. Permet de retrouver les credentials Kerberos/NTLM associés dans LSASS.
+
+**Token Type** : Primary ou Impersonation (voir section III).
+
+### Visualisation
+
+```cmd
+whoami /all
+```
+
+```
+USER INFORMATION
+---------------------------------------------------------------------------
+User Name         SID
+================= ============================================
+orion\m.white     S-1-5-21-285037524-3800758587-3641439792-1107
+
+GROUP INFORMATION
+---------------------------------------------------------------------------
+Group Name                                    Type   SID                    Attributes
+============================================= ====== ====================== ==============================================
+Everyone                                      Well-k S-1-1-0                Mandatory group, Enabled by default, Enabled group
+BUILTIN\Users                                 Alias  S-1-5-32-545           Mandatory group, Enabled by default, Enabled group
+ORION\ws-it-remoteaccess                      Group  S-1-5-21-...-1115      Mandatory group, Enabled by default, Enabled group
+Mandatory Label\Medium Mandatory Level        Label  S-1-16-8192
+
+PRIVILEGE INFORMATION
+---------------------------------------------------------------------------
+Privilege Name                Description                    State
+============================= ============================== =======
+SeShutdownPrivilege           Shut down the system           Disabled
+SeChangeNotifyPrivilege       Bypass traverse checking       Enabled
+SeIncreaseWorkingSetPrivilege Increase a process working set Disabled
+```
+
+> [!TIP]
+> La ligne `Mandatory Label` donne l'Integrity Level du shell. Un compte membre des Administrateurs dont le shell affiche `Medium Mandatory Level` tourne avec son **token filtré** (section II) : il est administrateur, mais ses droits d'administration ne sont pas actifs dans ce processus.
+
+---
+
+## II. UAC : User Account Control
+
+### Problème et approche
+
+Avant UAC (introduit avec Windows Vista), les administrateurs travaillaient en permanence avec un token plein privilège. Toute application lancée (y compris un malware) héritait de ces droits. UAC résout ce problème en décomposant le token administrateur en deux objets liés.
+
+> [!IMPORTANT]
+> Microsoft ne considère **pas** UAC comme une frontière de sécurité : c'est une fonction de confort qui évite de travailler en permanence avec des droits d'administration. C'est pourquoi de nombreuses techniques de contournement existent et ne sont pas toutes corrigées.
+>
+> Référence : [Microsoft Security Servicing Criteria for Windows](https://www.microsoft.com/en-us/msrc/windows-security-servicing-criteria)
+
+### Admin Approval Mode
+
+Quand un administrateur se connecte, LSASS crée deux tokens liés :
+
+1. **Filtered Token** (token filtré) : Medium Integrity Level, avec les SIDs de groupes administrateurs marqués `SE_GROUP_USE_FOR_DENY_ONLY` (ils bloquent des accès mais n'en accordent aucun) et seulement quelques privilèges anodins (`SeChangeNotifyPrivilege`, `SeShutdownPrivilege`…). C'est ce token qui est utilisé par défaut pour toutes les applications de l'utilisateur.
+
+2. **Linked Token** (token lié) : High Integrity Level, avec tous les groupes administrateurs actifs et tous les privilèges. Il n'est utilisé que pour les processus élevés.
+
+```diagram
+Administrateur se connecte
+        │
+        ▼
+LSASS crée deux tokens liés :
+        │
+        ├── Filtered Token (Medium IL) ← utilisé par Explorer.exe et tout l'environnement
+        │   SID Admins : DENY_ONLY
+        │   Privilèges dangereux : absents
+        │
+        └── Linked Token (High IL) ← activé uniquement via élévation
+            SID Admins : ENABLED
+            Tous les privilèges : présents
+```
+
+Référence : [Microsoft Learn : How User Account Control works](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/how-it-works)
+
+### Élévation UAC
+
+Quand une application requiert une élévation (manifeste avec `requireAdministrator`, ou détection heuristique des installeurs), UAC affiche une boîte de dialogue via `consent.exe` :
+
+- Si l'utilisateur est administrateur : boîte de confirmation (« Autoriser cette application à apporter des modifications ? »)
+- Si l'utilisateur est standard : demande de credentials administrateur
+
+En cas d'accord, le processus est lancé avec le Linked Token (High IL).
+
+> [!NOTE]
+> `consent.exe` s'exécute en SYSTEM et s'affiche par défaut sur le **bureau sécurisé** (Secure Desktop), un bureau isolé de celui de l'utilisateur. Un processus Medium IL ne peut ni lire ni simuler les clics de cette boîte de dialogue.
+
+### UAC à distance (Remote UAC)
+
+UAC s'applique aussi aux connexions réseau, et c'est la règle qui piège le plus souvent en lab. Quand un **compte local** membre des Administrateurs s'authentifie à distance (SMB, WinRM, WMI), il reçoit un **token filtré** : il ne peut ni lancer PsExec, ni lire `C$`, ni dumper la SAM à distance.
+
+| Compte qui se connecte à distance                       | Token reçu                                                         |
+| ------------------------------------------------------- | ------------------------------------------------------------------ |
+| Compte de **domaine** membre des Administrateurs locaux | Complet (pas de filtrage)                                          |
+| Compte local **Administrator** intégré (RID 500)        | Complet (sauf si `FilterAdministratorToken = 1`)                   |
+| Tout autre compte **local** administrateur              | Filtré (si `LocalAccountTokenFilterPolicy = 0`, valeur par défaut) |
+
+Conséquence directe : créer un nouvel administrateur local puis s'y connecter en Evil-WinRM ou en PsExec échoue souvent, alors que le compte est bien dans le groupe Administrateurs.
+
+Référence : [Microsoft Learn : User Account Control and remote restrictions](https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/user-account-control-and-remote-restriction)
+
+### UAC Bypass
+
+Les techniques de UAC bypass permettent d'obtenir un token High IL sans déclencher la boîte de dialogue `consent.exe`. Elles ne s'appliquent qu'à un utilisateur **déjà administrateur** dont le shell tourne avec le token filtré : un UAC bypass ne transforme jamais un utilisateur standard en administrateur.
+
+Elles exploitent généralement des binaires Windows signés qui s'élèvent automatiquement (`autoElevate`) et qu'un processus Medium IL peut influencer :
+
+- **Détournement de clés de registre** : certains binaires auto-élevés lisent une commande dans `HKCU`, modifiable sans élévation. Exemple classique : `fodhelper.exe`, qui lit `HKCU\Software\Classes\ms-settings\Shell\Open\command`.
+- **Détournement de DLL ou d'objets COM** : certains binaires auto-élevés chargent des DLL ou des objets COM depuis des emplacements contrôlables.
+- **Réutilisation du token d'un processus déjà élevé** : les recherches de James Forshaw ont montré comment exploiter les tokens de processus élevés existants. À noter : demander le Linked Token depuis un processus Medium IL ne renvoie qu'un token de niveau **Identification**, inutilisable pour agir.
+
+Références : [UACME (catalogue des techniques de bypass)](https://github.com/hfiref0x/UACME) / [Tyranid's Lair : Reading Your Way Around UAC](https://www.tiraniddo.dev/2017/05/reading-your-way-around-uac-part-1.html) / [HackTricks : UAC](https://book.hacktricks.wiki/en/windows-hardening/windows-local-privilege-escalation/uac-user-account-control.html)
+
+---
+
+## III. Types de tokens
+
+Windows ne connaît que **deux types** de tokens : Primary et Impersonation. Restricted, Filtered, Linked et AppContainer sont des **variantes** de ces deux types, créées pour des usages particuliers.
+
+### Primary Token
+
+Attaché à un processus lors de sa création. Hérité du processus parent (ou assigné explicitement via `CreateProcessAsUser` / `CreateProcessWithTokenW`). Un processus ne peut avoir qu'un seul Primary Token.
+
+### Impersonation Token
+
+Attaché à un thread pour lui permettre d'agir temporairement sous une autre identité. Le processus conserve son Primary Token, mais les opérations du thread utilisent l'Impersonation Token. Utilisé massivement par les serveurs (IIS, SQL Server, RPC) pour exécuter des requêtes avec les droits du client.
+
+### Les quatre niveaux d'impersonation
+
+Le niveau d'un Impersonation Token détermine jusqu'où le serveur peut agir pour le compte du client :
+
+| Niveau         | Valeur | Capacité serveur                                                 |
+| -------------- | ------ | ---------------------------------------------------------------- |
+| Anonymous      | 0      | Ne peut pas identifier le client                                 |
+| Identification | 1      | Peut lire l'identité (SID, groupes) mais pas agir pour le client |
+| Impersonation  | 2      | Peut agir comme le client sur la machine locale                  |
+| Delegation     | 3      | Peut agir comme le client auprès de ressources réseau distantes  |
+
+**Pourquoi c'est central pour l'offensif** : un token de niveau **Identification** ne sert à rien à un attaquant, il ne permet que de lire qui est le client. Toute la famille des Potato (section VI) consiste à obtenir un token SYSTEM de niveau **Impersonation**, le minimum pour agir, puis à le convertir en Primary Token pour lancer un processus.
+
+Référence : [Microsoft Learn : Impersonation Levels](https://learn.microsoft.com/en-us/windows/win32/secauthz/impersonation-levels)
+
+### Variantes
+
+**Restricted Token** : créé via `CreateRestrictedToken`, c'est une version appauvrie d'un token existant. Des SIDs passent en `DENY_ONLY`, des privilèges sont supprimés et des Restricted SIDs optionnels limitent davantage l'accès. Utilisé par les sandboxes (Chrome, lecteurs PDF en mode protégé).
+
+**Filtered Token** : token généré par UAC lors de la connexion d'un administrateur (voir section II). C'est un Restricted Token spécifique à UAC.
+
+**Linked Token** : paire de tokens (filtré et complet) créés simultanément par LSASS pour les administrateurs. Chacun pointe vers l'autre via `GetTokenInformation(TokenLinkedToken)` ; depuis un processus non élevé, le token complet obtenu ainsi n'est qu'au niveau Identification.
+
+**AppContainer Token** : token des applications UWP et des sandboxes modernes. Il contient un SID AppContainer propre à l'application, qui ne peut accéder qu'aux ressources explicitement accordées à ce SID. C'est une isolation forte, mais pas absolue : des évasions de sandbox existent.
+
+Références : [Microsoft Learn : Restricted Tokens](https://learn.microsoft.com/en-us/windows/win32/secauthz/restricted-tokens) / [Microsoft Learn : AppContainer Isolation](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation)
+
+---
+
+## IV. Privilèges dangereux
+
+Un privilège est un droit d'effectuer une opération système spécifique, indépendamment des ACL des objets. Il est présent dans le token, à l'état `Enabled` (actif) ou `Disabled` (présent mais inactif, activable à tout moment).
+
+```cmd
+whoami /priv
+```
+
+### Tableau des privilèges critiques
+
+| Privilège                       | Impact offensif                                                                   | Vecteur d'exploitation                                     |
+| ------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `SeDebugPrivilege`              | Ouvrir tout processus en lecture/écriture mémoire (sauf processus protégés PPL)   | Dump LSASS, injection de code, vol de tokens               |
+| `SeImpersonatePrivilege`        | Usurper l'identité de tout client qui se connecte à un named pipe, à un serveur RPC ou COM contrôlé | Potato attacks (PrintSpoofer, GodPotato…)                  |
+| `SeAssignPrimaryTokenPrivilege` | Assigner un token quelconque comme Primary Token d'un nouveau processus           | Alternative à `SeImpersonatePrivilege` pour les Potato     |
+| `SeBackupPrivilege`             | Lire tout fichier du système en ignorant les ACL NTFS                             | Copie de SAM+SYSTEM, de `ntds.dit`                         |
+| `SeRestorePrivilege`            | Écrire tout fichier du système en ignorant les ACL NTFS                           | Remplacement de binaires ou de DLL système, modification de ruches |
+| `SeTakeOwnershipPrivilege`      | Prendre la propriété de tout objet sécurisable                                    | S'approprier des fichiers protégés puis modifier leur ACL  |
+| `SeLoadDriverPrivilege`         | Charger et décharger des pilotes noyau                                            | BYOVD : charger un pilote vulnérable signé, escalade noyau |
+| `SeTcbPrivilege`                | Agir comme partie intégrante du système d'exploitation                            | Connexion S4U via `LsaLogonUser` en ajoutant des groupes arbitraires (Administrateurs) au token |
+| `SeCreateTokenPrivilege`        | Créer un token arbitraire (`NtCreateToken`)                                       | Très rare, permet de forger un token SYSTEM                |
+
+Références : [Microsoft Learn : Privilege Constants](https://learn.microsoft.com/en-us/windows/win32/secauthz/privilege-constants) / [FoxGlove Security : Abusing Token Privileges For Windows Local Privilege Escalation](https://foxglovesecurity.com/2017/08/25/abusing-token-privileges-for-windows-local-privilege-escalation/) / [HackTricks : Abusing Tokens](https://book.hacktricks.wiki/en/windows-hardening/windows-local-privilege-escalation/privilege-escalation-abusing-tokens.html)
+
+### SeDebugPrivilege en détail
+
+Ce privilège permet d'ouvrir un handle `PROCESS_ALL_ACCESS` sur n'importe quel processus, contournant les restrictions habituelles. Impact immédiat : lire la mémoire de `lsass.exe` pour extraire des credentials. **Limite** : il ne suffit pas contre un processus protégé. Si LSASS tourne en PPL (RunAsPPL), le noyau refuse l'accès même avec SeDebugPrivilege (voir la section PPL du [playbook Windows Local Credentials](/fr/playbooks/windows-local-credentials#vi-protections-de-lsass)).
+
+```mimikatz
+privilege::debug
+sekurlsa::logonpasswords
+```
+
+Sans Mimikatz sur la cible, on peut créer un dump de LSASS (Gestionnaire des tâches, ProcDump, `comsvcs.dll`), le rapatrier sur Kali et l'analyser hors ligne :
+
+```bash
+pypykatz lsa minidump lsass.dmp
+```
+
+Cas pratique : dans le [lab Forensics](/fr/pentest-labs/OSCP-LK/lab-forensics), SeDebugPrivilege sur FORENSICS01 permet de dumper LSASS avec ProcDump.
+
+### SeImpersonatePrivilege en détail
+
+Ce privilège est accordé par défaut aux comptes de service (`LOCAL SERVICE`, `NETWORK SERVICE`, `NT SERVICE\*`, pools IIS, comptes SQL Server) et aux administrateurs. Il autorise un thread à usurper le token d'un client qui se connecte à lui (`ImpersonateNamedPipeClient`, `RpcImpersonateClient`, `CoImpersonateClient`).
+
+L'exploitation repose sur la capacité à **forcer SYSTEM à se connecter** à un objet contrôlé par l'attaquant :
+
+```diagram
+Attaquant crée un named pipe (ou un serveur RPC/COM)
+        │
+        ▼
+Force SYSTEM à s'y connecter via un déclencheur :
+  RPC du Spooler (PrintSpoofer), activation DCOM / résolution OXID
+  (JuicyPotato, RoguePotato, GodPotato), EFSRPC (EfsPotato)
+        │
+        ▼
+ImpersonateNamedPipeClient / CoImpersonateClient
+→ token SYSTEM au niveau Impersonation
+        │
+        ▼
+DuplicateTokenEx → Primary Token
+        │
+        ▼
+CreateProcessWithTokenW → processus en SYSTEM
+```
+
+Cas pratiques : [ShareThePain](/fr/pentest-labs/lab-sharethepain) et [NewHire](/fr/pentest-labs/OSCP-LK/lab-newhire) (DeadPotato depuis un compte de service MSSQL), [Induction](/fr/pentest-labs/OSCP-LK/lab-induction) (PrintSpoofer depuis NetworkService, après l'échec de DeadPotato).
+
+> [!TIP]
+> Un shell `LOCAL SERVICE` ou `NETWORK SERVICE` sans `SeImpersonatePrivilege` n'est pas forcément une impasse : certains services tournent avec un jeu de privilèges réduit. L'outil [FullPowers](https://github.com/itm4n/FullPowers) récupère le jeu de privilèges par défaut du compte via une tâche planifiée, ce qui fait réapparaître SeImpersonatePrivilege.
+
+### SeBackupPrivilege en détail
+
+Ce privilège, accordé notamment au groupe **Backup Operators**, permet de lire n'importe quel fichier en ignorant les ACL, à condition d'utiliser la sémantique de sauvegarde (`FILE_FLAG_BACKUP_SEMANTICS`). Les outils natifs qui l'utilisent suffisent :
+
+```cmd
+reg save hklm\sam C:\temp\sam.save
+reg save hklm\system C:\temp\system.save
+```
+
+```bash
+impacket-secretsdump -sam sam.save -system system.save LOCAL
+```
+
+Sur un contrôleur de domaine, le même privilège permet de copier `ntds.dit` (verrouillé en cours d'utilisation) depuis un instantané de volume, par exemple avec `diskshadow` puis `robocopy /b`. Les ruches et leur déchiffrement sont détaillés dans le [playbook Windows Local Credentials](/fr/playbooks/windows-local-credentials#i-les-ruches-de-registre--system-sam-et-security).
+
+Cas pratique : dans le [lab Messenger](/fr/pentest-labs/OSCP-LK/lab-messenger), SeBackupPrivilege sur FILESRV01 permet d'extraire SAM et SYSTEM.
+
+---
+
+## V. Énumération pratique
+
+### Depuis Windows
+
+```cmd
+:: Token complet : utilisateur + groupes + privilèges + Integrity Level
+whoami /all
+
+:: Privilèges seulement
+whoami /priv
+
+:: Groupes seulement
+whoami /groups
+```
+
+### Depuis Mimikatz
+
+`token::list` doit être précédé de `privilege::debug` pour voir les tokens de tous les processus :
+
+```mimikatz
+privilege::debug
+token::whoami
+token::list
+token::list /user:Administrator
+token::list /domainadmin
+token::list /admin
+token::list /system
+```
+
+Référence : [Mimikatz wiki : module token](https://github.com/gentilkiwi/mimikatz/wiki/module-~-token)
+
+### Depuis Meterpreter
+
+```meterpreter
+getuid
+getprivs
+getsystem
+ps
+```
+
+`getsystem` tente plusieurs techniques d'élévation automatique (dont l'impersonation d'un named pipe via un service temporaire) ; `ps` liste les processus et leurs utilisateurs, pour repérer les tokens intéressants.
+
+### À distance avec NetExec
+
+NetExec n'a pas d'option dédiée aux privilèges du token, mais avec un compte capable d'exécuter des commandes (administrateur en SMB, membre de Remote Management Users en WinRM) :
+
+```bash
+# Privilèges du token sur la cible
+nxc smb <cible> -u <utilisateur> -p '<mdp>' -x "whoami /priv"
+nxc winrm <cible> -u <utilisateur> -p '<mdp>' -x "whoami /priv"
+
+# Membres d'un groupe local privilégié
+nxc smb <cible> -u <utilisateur> -p '<mdp>' --local-groups Administrators
+```
+
+Lors d'une authentification réussie, NetExec affiche `(Pwn3d!)` si le compte dispose des droits d'administration sur la cible.
+
+### Outils graphiques Sysinternals
+
+**Process Explorer** visualise le token de chaque processus : double-clic sur un processus, onglet `Security` pour les SIDs, groupes et privilèges. L'Integrity Level est visible dans la colonne `Integrity`.
+
+**LogonSessions** liste les sessions de connexion actives et, avec `-p`, les processus de chacune :
+
+```cmd
+logonsessions.exe -p
+```
+
+---
+
+## VI. Token Impersonation et abus
+
+### Primitives Win32
+
+Les opérations de manipulation de tokens reposent sur cinq API principales :
+
+```c
+// Dupliquer un token existant (niveau Impersonation ou Primary)
+DuplicateTokenEx(hToken, desiredAccess, NULL, impLevel, tokenType, &hNewToken);
+
+// Usurper un token dans le thread courant
+ImpersonateLoggedOnUser(hToken);
+// Annuler l'usurpation
+RevertToSelf();
+
+// Assigner un token d'impersonation au thread courant
+SetThreadToken(NULL, hToken);
+
+// Créer un processus avec un Primary Token spécifique
+CreateProcessWithTokenW(hToken, 0, L"cmd.exe", ...);
+```
+
+### Mimikatz token::elevate
+
+`token::elevate` cherche un token SYSTEM (ou d'administrateur de domaine) dans les processus de la machine et l'usurpe. Il nécessite un shell administrateur avec `SeDebugPrivilege`.
+
+```mimikatz
+privilege::debug
+token::elevate
+token::elevate /domainadmin
+token::revert
+```
+
+> [!NOTE]
+> `token::elevate` n'ouvre **pas** de shell SYSTEM : il usurpe le token **dans le thread de Mimikatz uniquement**. Son intérêt est de permettre aux commandes Mimikatz suivantes de s'exécuter en SYSTEM (par exemple `lsadump::sam` ou `lsadump::secrets`). Le shell d'où Mimikatz a été lancé garde son identité d'origine.
+
+### Incognito (Meterpreter)
+
+Incognito est un module de Meterpreter qui liste les tokens présents sur la machine et permet d'en usurper un. Il faut des droits SYSTEM ou administrateur pour voir les tokens des autres utilisateurs.
+
+```meterpreter
+use incognito
+list_tokens -u
+impersonate_token "NT AUTHORITY\\SYSTEM"
+getuid
+```
+
+```
+Delegation Tokens Available
+===========================================
+NT AUTHORITY\SYSTEM
+ORION\Administrator
+ORION\m.white
+
+Server username: NT AUTHORITY\SYSTEM
+```
+
+Incognito sépare deux catégories, qui rejoignent les niveaux de la section III. Les **Delegation Tokens** proviennent de connexions interactives (session ouverte, RDP, `runas`) : ils sont utilisables pour accéder à des ressources réseau. Les **Impersonation Tokens** proviennent de connexions réseau (accès à un partage, par exemple) : ils ne valent que pour la machine locale.
+
+### Famille des Potato attacks
+
+Les Potato exploitent `SeImpersonatePrivilege` (ou `SeAssignPrimaryTokenPrivilege`) : elles forcent un composant SYSTEM à s'authentifier auprès d'un objet contrôlé par l'attaquant, récupèrent son token au niveau Impersonation, puis lancent un processus avec. Elles diffèrent surtout par le **déclencheur** utilisé, et donc par les versions de Windows sur lesquelles elles fonctionnent.
+
+Référence : [The Hacker Recipes : Potato attacks](https://www.thehacker.recipes/ad/movement/local-privileges-escalation/potato-attacks)
+
+**JuicyPotato (2018)** : déclenche l'authentification SYSTEM via l'activation d'un objet DCOM (`CLSID`) en faisant résoudre son OXID par un résolveur contrôlé sur un port local. Ne fonctionne plus sur Windows 10 1809, Server 2019 et versions ultérieures : Microsoft a empêché de désigner un port arbitraire pour le résolveur OXID.
+
+```cmd
+JuicyPotato.exe -l 1337 -p C:\Windows\System32\cmd.exe -a "/c whoami > C:\ProgramData\output.txt" -t * -c {CLSID}
+```
+
+Référence : [JuicyPotato (GitHub)](https://github.com/ohpe/juicy-potato)
+
+**RoguePotato (2020)** : contourne la restriction précédente en redirigeant la résolution OXID vers une machine contrôlée par l'attaquant (port 135 distant). Demande un accès réseau sortant depuis la cible.
+
+Référence : [decoder : No more JuicyPotato? Old story, welcome RoguePotato!](https://decoder.cloud/2020/05/11/no-more-juicypotato-old-story-welcome-roguepotato/)
+
+**PrintSpoofer (2020)** : force le service Spooler à se connecter à un named pipe contrôlé, grâce à une astuce sur le chemin du pipe. Fonctionne sur Windows 10 et Server 2016/2019 tant que le Spooler est actif.
+
+```cmd
+PrintSpoofer.exe -i -c cmd
+```
+
+Références : [itm4n : PrintSpoofer, Abusing Impersonation Privileges on Windows 10 and Server 2019](https://itm4n.github.io/printspoofer-abusing-impersonate-privileges/) / [PrintSpoofer (GitHub)](https://github.com/itm4n/PrintSpoofer)
+
+**EfsPotato** : utilise l'interface RPC EFSRPC (la même que PetitPotam) comme déclencheur.
+
+**GodPotato (2023)** : exploite un défaut de RPCSS dans le traitement des OXID (DCOM). Annoncé compatible de Windows 8 à Windows 11 et de Server 2012 à Server 2022, ce qui en fait l'outil le plus polyvalent.
+
+```cmd
+GodPotato.exe -cmd "cmd /c whoami"
+```
+
+Référence : [GodPotato (GitHub)](https://github.com/BeichenDream/GodPotato)
+
+**DeadPotato** : Potato moderne de la même famille que GodPotato, qui embarque des modules prêts à l'emploi (par exemple `-mimi` pour exécuter Mimikatz en SYSTEM, utilisé dans [NewHire](/fr/pentest-labs/OSCP-LK/lab-newhire)). Comme toutes les Potato basées sur DCOM, elle peut échouer selon la configuration : c'est le cas dans [Induction](/fr/pentest-labs/OSCP-LK/lab-induction), où PrintSpoofer prend le relais.
+
+> [!TIP]
+> En lab, on ne s'acharne pas sur une seule Potato. Si l'une échoue, on en essaie une autre utilisant un **déclencheur différent** : par exemple PrintSpoofer (Spooler) après l'échec d'une Potato basée sur DCOM. Vérifier au préalable que le Spooler tourne (`Get-Service Spooler`) indique si PrintSpoofer a une chance.
+
+### Chemin offensif type : SeImpersonatePrivilege → SYSTEM
+
+```diagram
+Shell sous un compte de service (IIS, MSSQL, NetworkService…)
+        │
+        ▼
+whoami /priv → SeImpersonatePrivilege présent
+        │
+        ▼
+Upload d'une Potato adaptée (GodPotato, PrintSpoofer si Spooler actif…)
+        │
+        ▼
+La Potato lance directement un reverse shell
+        │
+        ▼
+Shell NT AUTHORITY\SYSTEM
+```
+
+> [!WARNING]
+> Une variante courante consiste à créer un administrateur local avec la Potato (`net user … /add` puis `net localgroup Administrators … /add`) pour s'y connecter ensuite. À cause de l'**UAC à distance** (section II), ce nouveau compte local reçoit un token filtré en WinRM ou en SMB : la connexion échoue ou n'a pas les droits d'administration. Lancer directement un reverse shell en SYSTEM est plus fiable, et moins bruyant.
+
+> [!IMPORTANT]
+> `SeImpersonatePrivilege` est attribué par défaut aux comptes `NETWORK SERVICE`, `LOCAL SERVICE`, `IIS APPPOOL\*`, et aux comptes de services SQL. En lab, un shell sous l'un de ces comptes est presque toujours synonyme d'escalade vers SYSTEM.
+
+---
+
+## VII. Détection et durcissement
+
+### Événements à surveiller
+
+| Event ID | Canal    | Description                                                                                     |
+| -------- | -------- | ----------------------------------------------------------------------------------------------- |
+| 4624     | Security | Connexion réussie : type de logon, champ `Elevated Token`, niveau d'impersonation               |
+| 4672     | Security | Connexion avec privilèges spéciaux (SeDebugPrivilege, SeBackupPrivilege…)                       |
+| 4688     | Security | Création de processus, avec le champ `Token Elevation Type` (processus élevé ou non)            |
+| 4648     | Security | Connexion avec credentials explicites (`runas`, PsExec avec `-u`)                               |
+| 4657     | Security | Modification d'une valeur de registre (requiert une SACL) : détecte des UAC bypass via `HKCU`   |
+| 7045     | System   | Installation d'un service (`getsystem` de Meterpreter, PsExec, BYOVD)                           |
+| 17 / 18  | Sysmon   | Création et connexion de named pipes : principale trace des Potato (pipes aux noms inhabituels) |
+
+Références : [Microsoft Learn : Event 4624](https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624) / [Microsoft Learn : Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon)
+
+### Durcissement
+
+**Comptes de service** : `SeImpersonatePrivilege` fait partie du fonctionnement normal des comptes de service, on ne peut pas simplement le retirer. La mesure efficace consiste à réduire l'impact d'une compromission du service : comptes de service dédiés au moindre privilège (gMSA, comptes virtuels), désactivation du Spooler là où il est inutile, correctifs à jour. Pour auditer quels comptes disposent du privilège :
+
+```cmd
+secedit /export /cfg C:\Windows\Temp\sec.cfg /areas USER_RIGHTS
+findstr SeImpersonatePrivilege C:\Windows\Temp\sec.cfg
+```
+
+**Restreindre SeDebugPrivilege** : par défaut accordé aux Administrateurs locaux. Dans un environnement critique, le retirer via GPO :
+
+```
+Computer Configuration → Windows Settings → Security Settings →
+Local Policies → User Rights Assignment → Debug programs → (liste vide)
+```
+
+**Protéger LSASS** : RunAsPPL empêche l'ouverture de LSASS même avec SeDebugPrivilege, et Credential Guard déplace les secrets NTLM et Kerberos dans LSAIso, un processus isolé par l'hyperviseur (détails dans le [playbook Windows Local Credentials](/fr/playbooks/windows-local-credentials#vi-protections-de-lsass)).
+
+**Configurer UAC au niveau maximal** : « Toujours m'avertir » force la boîte de dialogue `consent.exe` même pour les binaires auto-élevés, ce qui neutralise la majorité des UAC bypass.
+
+**Garder l'UAC à distance actif** : laisser `LocalAccountTokenFilterPolicy` à `0` et déployer LAPS, pour qu'un mot de passe d'administrateur local volé ne serve ni sur le réseau, ni sur les autres machines.
+
+**Protected Users** : ajouter les comptes sensibles au groupe `Protected Users` désactive NTLM, WDigest et la délégation pour ces comptes, et limite la durée de leurs tickets Kerberos.
+
+---
+
+## Pour aller plus loin
+
+- [Microsoft Learn : Access Control](https://learn.microsoft.com/en-us/windows/win32/secauthz/access-control) : vue d'ensemble des tokens, SIDs et DACL
+- [FoxGlove Security : Abusing Token Privileges For Windows Local Privilege Escalation](https://foxglovesecurity.com/2017/08/25/abusing-token-privileges-for-windows-local-privilege-escalation/) : l'étude de référence sur l'abus de chaque privilège
+- [itm4n : PrintSpoofer, Abusing Impersonation Privileges](https://itm4n.github.io/printspoofer-abusing-impersonate-privileges/) : explication pas à pas du mécanisme named pipe et impersonation
+- [decoder.cloud](https://decoder.cloud/) : le blog à l'origine de plusieurs Potato (Juicy, Rogue)
+- [Tyranid's Lair (James Forshaw)](https://www.tiraniddo.dev/) : recherches approfondies sur les tokens, UAC et la sécurité de Windows
+- [The Hacker Recipes : Potato attacks](https://www.thehacker.recipes/ad/movement/local-privileges-escalation/potato-attacks)
+
+---
+
+_Playbook rédigé par **W4ln3t**_

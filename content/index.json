@@ -36,7 +36,7 @@
     "lang": "fr",
     "description": "OSCP-LK est un ensemble de machines virtuelles similaires aux laboratoires et à l'examen PEN 200, conçu pour vous aider à perfectionner vos techniques d'énumération, de réflexion créative et d'exploitation. Ces machines ont été pensées pour être encore plus proches de l'environnement OSCP que certaines machines présentes dans les listes similaires.",
     "platform": "HackSmarter",
-    "readingTime": 60,
+    "readingTime": 57,
     "items": [
       {
         "slug": "lab-forensics",
@@ -67,7 +67,7 @@
         "description": "Lab multi-machine en style OSCP : Targeted Kerberoasting pour un premier pivot, base Microsoft Access chiffrée cassée avec office2john, binary path hijacking sur un service Windows pour obtenir SYSTEM, extraction des secrets LSA via Mimikatz pour récupérer le mot de passe d'un service en clair, dump LSASS avec ProcDump et extraction offline avec pypykatz pour un hash d'administrateur local, puis exploitation d'un ticket Kerberos TGT (.kirbi) abandonné par les attaquants pour un DCSync final.",
         "difficulty": "medium",
         "platform": "HackSmarter",
-        "readingTime": 20
+        "readingTime": 19
       },
       {
         "slug": "lab-newhire",
@@ -96,7 +96,7 @@
         "description": "Lab standalone Windows (hors domaine) de style OSCP : un processus d'onboarding exposé via SMB révèle un mot de passe par défaut et la liste des nouveaux employés. Un spray permet d'accéder à un partage IT contenant une base KeePass chiffrée. Une fois le mot de passe cassé, les credentials récupérés ouvrent un accès WinRM puis MSSQL où l'impersonation de sa active xp_cmdshell. Depuis un shell sysadmin, DeadPotato abuse de SeImpersonatePrivilege pour dumper les LSA Secrets en mémoire et récupérer le mot de passe de sysadmin en clair.",
         "difficulty": "easy",
         "platform": "HackSmarter",
-        "readingTime": 16
+        "readingTime": 15
       },
       {
         "slug": "lab-messenger",
@@ -120,7 +120,7 @@
         "description": "Depuis des credentials fournis, kerberoasting d'un compte de service, abus d'AddSelf pour accéder à des partages internes, récupération de credentials en cascade, exploitation de SeBackupPrivilege pour dumper la SAM locale, pivot vers un serveur de messagerie interne via tunnel chisel et compromission finale du domaine par WriteDacl + DCSync.",
         "difficulty": "medium",
         "platform": "HackSmarter",
-        "readingTime": 14
+        "readingTime": 13
       },
       {
         "slug": "lab-induction",
@@ -168,7 +168,27 @@
     "description": "Lab multi-machines : un mot de passe fuité dans l'historique Git ouvre un module rsync, un sudo git mal configuré donne root, un partage SMB inscriptible couplé à une tâche cron tar wildcard donne un second root, et une désérialisation Java non contrôlée livre la cible finale, le tout à travers un double pivot Ligolo-ng.",
     "difficulty": "medium",
     "platform": "CreedCTF",
-    "readingTime": 25
+    "readingTime": 24
+  },
+  {
+    "isFolder": false,
+    "slug": "windows-access-tokens",
+    "title": "Windows Access Tokens : Anatomie, UAC et Abus",
+    "date": "11-11-2026",
+    "tags": [
+      "Access Tokens",
+      "SeImpersonatePrivilege",
+      "Potato Attacks",
+      "UAC",
+      "Token Impersonation",
+      "Privilege Escalation",
+      "Windows Internals",
+      "Windows"
+    ],
+    "category": "playbooks",
+    "lang": "fr",
+    "description": "Référence sur les Access Tokens Windows : anatomie (SID, groupes, privilèges, Integrity Level), UAC et tokens liés, types et niveaux d'impersonation, privilèges dangereux, énumération et abus (Potato attacks, Incognito, token::elevate).",
+    "readingTime": 21
   },
   {
     "isFolder": false,
@@ -190,7 +210,7 @@
     "category": "playbooks",
     "lang": "fr",
     "description": "Référence technique sur les magasins de credentials locaux Windows : ruches de registre, SAM, LSA Secrets, LSASS, DPAPI, MSCACHEv2, protections modernes et matrice de durcissement.",
-    "readingTime": 15
+    "readingTime": 19
   },
   {
     "isFolder": false,
@@ -216,7 +236,7 @@
     "description": "Machine Linux OffSec PG : une API REST Python expose un endpoint d'upload sans validation du chemin de destination, permettant d'écrire une clé SSH arbitraire dans le dossier d'un utilisateur. Après accès SSH, un script crontab root exécute tar avec un wildcard sur un répertoire contrôlable, permettant une Tar Wildcard Injection pour élever les privilèges jusqu'à root.",
     "difficulty": "medium",
     "platform": "OffSec Proving Grounds",
-    "readingTime": 13
+    "readingTime": 12
   },
   {
     "isFolder": false,
@@ -297,7 +317,7 @@
     "description": "Pentest black-box d'un contrôleur de domaine d'un contractant de défense avec NTLM complètement désactivé : mail poisoning via un fichier ODT malicieux envoyé à une adresse de recrutement pour capturer un hash NTLMv2, chaîne d'abus d'ACL (WriteOwner/ForceChangePassword) après un Timeroasting, énumération DACL granulaire avec dacledit, déplacement d'un objet AD par ModifyDN, downgrade de chiffrement Kerberos pour contourner un salt mismatch, capture de credentials SSH via un faux serveur, et élévation au Domain Admin via une délégation contrainte avec transition de protocole configurée manuellement.",
     "difficulty": "hard",
     "platform": "HackSmarter",
-    "readingTime": 29
+    "readingTime": 27
   },
   {
     "isFolder": false,
@@ -326,7 +346,7 @@
     "description": "Pentest d'un contrôleur de domaine universitaire (VM locale) : découverte d'une clé AES sur une console web étudiante, username spraying, enchaînement de droits AddSelf et AddMember pour accéder à un partage verrouillé et déchiffrer le mot de passe d'un étudiant, contournement d'une restriction de connexion via le groupe Restricted_Remote, découverte de credentials WinLogon via PrivescCheck, analyse d'un logiciel Windows sous Linux avec Wine pour en extraire des identifiants cachés, et compromission finale du domaine via une délégation contrainte avec transition de protocole (S4U2Self/S4U2Proxy).",
     "difficulty": "easy",
     "platform": "Subzero / BuyMeACoffee",
-    "readingTime": 18
+    "readingTime": 17
   },
   {
     "isFolder": false,
@@ -372,7 +392,7 @@
     "category": "playbooks",
     "lang": "fr",
     "description": "Référence technique complète sur NTLM : histoire du protocole (LM, NTLMv1, NTLMv2), mécanique du challenge-response, intégration dans Active Directory, attaques offensives majeures (Pass-the-Hash, NTLM Relay, Capture NTLMv2, Coercition d'authentification) et stratégies de détection défensive.",
-    "readingTime": 26
+    "readingTime": 28
   },
   {
     "isFolder": false,
@@ -401,7 +421,7 @@
     "description": "Pentest Active Directory d'une banque locale : reverse engineering d'un faux exécutable Windows (en réalité un binaire ELF Linux) pour en extraire un mot de passe caché, password spraying pour un premier accès, exploitation d'une chaîne d'ACL en cascade (GenericWrite, ForceChangePassword, AddMember) cartographiée avec BloodHound, pivot réseau via Chisel pour atteindre un service interne, cassage d'une archive protégée avec un dictionnaire généré à partir du site web, et élévation finale à l'Administrateur du domaine via un ESC4 (template hijacking) transformant un template presque sûr en ESC1 exploitable.",
     "difficulty": "medium",
     "platform": "HackSmarter",
-    "readingTime": 22
+    "readingTime": 21
   },
   {
     "isFolder": false,
@@ -429,7 +449,7 @@
     "description": "Pentest complet sur 3 cibles (un contrôleur de domaine, une station de travail et un serveur web Linux) : désérialisation Pickle non sécurisée pour un contournement d'authentification puis une RCE, escalade Linux en chaîne via un script de sauvegarde vulnérable au symlink et l'appartenance au groupe disk, extraction de credentials Kerberos via un fichier keytab, password spraying à partir d'une politique de mot de passe reconstituée, élévation Windows via une ACL de service faible, cassage d'une base KeePass, puis compromission totale du domaine via une chaîne d'ACL (GenericWrite, AddMember, WriteOwner) menant à un abus de GPO sur l'OU des contrôleurs de domaine.",
     "difficulty": "medium",
     "platform": "HackSmarter",
-    "readingTime": 25
+    "readingTime": 24
   },
   {
     "isFolder": false,
@@ -454,7 +474,7 @@
     "description": "Pentest Active Directory sur un domaine en cours d'extension : RID Brute Force en session invité, Timeroasting pour récupérer le hash d'un compte machine sans authentification, découverte de credentials en clair dans un script SYSVOL, contournement de la protection Protected Users via Kerberos, et élévation finale au Domain Admin en exploitant un GenericAll sur le contrôleur de domaine lui-même via une chaîne RBCD complète.",
     "difficulty": "medium",
     "platform": "HackSmarter",
-    "readingTime": 18
+    "readingTime": 17
   },
   {
     "isFolder": false,
@@ -481,7 +501,7 @@
     "description": "Pentest Active Directory démarrant d'un partage SMB accessible en écriture par la session anonyme : coercition NTLM via dépôt d'un fichier SCF piégé, découverte d'un contrôle total sur un compte via l'énumération directe des attributs inscriptibles (sans BloodHound), pivot vers une instance MSSQL locale accessible uniquement en loopback via un tunnel Chisel, puis élévation finale à SYSTEM en abusant de SeImpersonatePrivilege sur le compte de service SQL.",
     "difficulty": "medium",
     "platform": "HackSmarter",
-    "readingTime": 15
+    "readingTime": 13
   },
   {
     "isFolder": false,
@@ -536,7 +556,7 @@
     "description": "Pentest Active Directory complet démarrant d'un simple portail web développeur : injection SQL pour contourner l'authentification, coercition NTLM répétée (upload de fichier puis xp_dirtree MSSQL) pour capturer deux comptes, double chaîne d'abus d'ACL (ForceChangePassword, WriteOwner, GenericAll) cartographiée avec BloodHound, contournement d'une restriction logonHours, restauration d'un compte depuis la corbeille Active Directory, puis élévation finale à l'Administrateur du domaine via un enchaînement ESC3 (Enrollment Agent) et ESC7 (droits CA mal répartis).",
     "difficulty": "medium",
     "platform": "HackSmarter",
-    "readingTime": 27
+    "readingTime": 25
   },
   {
     "isFolder": false,
@@ -587,7 +607,7 @@
     "description": "Pentest Active Directory en scénario assumed breach avec un compte utilisateur standard : Kerberoasting classique pour un premier pivot, cartographie BloodHound d'une chaîne d'ACL GenericAll puis GenericWrite, exploitation d'un Targeted Kerberoasting pour compromettre un compte lié aux certificats, puis élévation à l'Administrateur du domaine via une vulnérabilité ESC1 dont l'authentification Kerberos échoue à cause d'un mot de passe expiré, contournée avec un LDAP Shell authentifié par certificat.",
     "difficulty": "easy",
     "platform": "HackSmarter",
-    "readingTime": 16
+    "readingTime": 15
   },
   {
     "isFolder": false,
@@ -839,7 +859,7 @@
     "description": "Exploitation de CVE-2020-1472 (ZeroLogon) sur un Contrôleur de Domaine Windows : bypass d'authentification Netlogon par brute-force cryptographique, reset du mot de passe du compte machine DC$, DCSync pour dumper les hashes, et accès administrateur via Pass-the-Hash sur SMB.",
     "difficulty": "easy",
     "platform": "CreedCTF",
-    "readingTime": 9
+    "readingTime": 8
   },
   {
     "isFolder": false,
@@ -1064,7 +1084,7 @@
     "description": "Compromission d'un serveur Windows via une injection de commande dans les headers HTTP d'Apache Tika 1.17 (CVE-2018-1335), suivie d'une élévation de privilèges SYSTEM exploitant la mauvaise configuration GPO AlwaysInstallElevated.",
     "difficulty": "easy",
     "platform": "TryHackMe",
-    "readingTime": 8
+    "readingTime": 9
   },
   {
     "isFolder": false,

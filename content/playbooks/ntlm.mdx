@@ -29,7 +29,7 @@ NTLM est le protocole d'authentification challenge-response propriétaire de Mic
 
 En pratique, NTLM est toujours omniprésent dans tout environnement Windows moderne. Il intervient dès qu'un compte se connecte par adresse IP plutôt que par nom DNS, dès qu'un service n'est pas enregistré dans le KDC Kerberos, dès que le client demande à se connecter à une machine hors domaine, ou dès qu'une configuration force son usage. Dans un engagement Active Directory, NTLM est inévitable.
 
-Comme pour notre playbook Kerberos, cet article ne liste pas des syntaxes d'outils. Il pose les bases du protocole, **qui envoie quoi, qui chiffre quoi, quelle clé intervient, et pourquoi l'attaque fonctionne**, afin que les techniques offensives détaillées dans nos labs soient comprises mécaniquement, pas mémorisées.
+Comme pour notre [playbook Kerberos](/fr/playbooks/kerberos), cet article ne liste pas des syntaxes d'outils. Il pose les bases du protocole, **qui envoie quoi, qui chiffre quoi, quelle clé intervient, et pourquoi l'attaque fonctionne**, afin que les techniques offensives détaillées dans nos labs soient comprises mécaniquement, pas mémorisées.
 
 Référence : [MS-NLMP - NT LAN Manager (NTLM) Authentication Protocol Specification](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-nlmp/)
 
@@ -77,7 +77,7 @@ Password123 → PASSWORD123\x00\x00\x00 (paddé à 14 octets, uppercasé)
 Ce découpage en deux moitiés indépendantes est catastrophique : il divise l'espace de recherche en permettant de casser chaque moitié séparément. Si le mot de passe fait 7 caractères ou moins, la seconde moitié est toujours `AAD3B435B51404EE` (chiffrement DES de 7 octets nuls sur la constante `KGS!@#$%`), immédiatement reconnaissable.
 
 > [!WARNING]
-> Un hash LM dont la seconde moitié vaut `AAD3B435B51404EE` trahit immédiatement un mot de passe de 7 caractères ou moins. Par convention, Windows stocke `AAD3B435B51404EEAAD3B435B51404EE` (16 octets affichés en 32 caractères hexadécimaux) pour signifier que le hash LM est désactivé, ce qui est la valeur par défaut depuis Windows Vista/Server 2008.
+> Un hash LM dont la seconde moitié vaut `AAD3B435B51404EE` trahit immédiatement un mot de passe de 7 caractères ou moins. La valeur complète `AAD3B435B51404EEAAD3B435B51404EE` est le hash LM d'un mot de passe **vide** : les outils (secretsdump, Mimikatz) l'affichent quand aucun hash LM n'est stocké, ce qui est le cas par défaut depuis Windows Vista/Server 2008.
 
 Référence : [Microsoft - LAN Manager authentication level](https://learn.microsoft.com/en-us/windows/security/threat-protection/security-policy-settings/network-security-lan-manager-authentication-level)
 
@@ -98,7 +98,9 @@ Référence : [MS-NLMP §3.3.1 - NTOWF](https://learn.microsoft.com/en-us/opensp
 
 C'est ce hash qui est stocké dans la SAM (comptes locaux), dans `ntds.dit` (comptes de domaine), et qui est conservé en mémoire par le SSP `MSV1_0` dans LSASS. C'est lui qui est utilisé comme matériel de base dans NTLMv1 et NTLMv2.
 
-L'absence de sel a une conséquence directe : deux utilisateurs avec le même mot de passe auront le même hash NT, sur n'importe quelle machine, dans n'importe quel domaine. C'est ce qui rend les **Pass-the-Hash** possibles : un attaquant n'a jamais besoin du mot de passe en clair, le hash est un équivalent fonctionnel du mot de passe pour toute authentification NTLM.
+L'absence de sel a une conséquence directe : deux utilisateurs avec le même mot de passe auront le même hash NT, sur n'importe quelle machine, dans n'importe quel domaine. Un hash volé sur une machine est donc réutilisable partout où le même mot de passe est employé, et un hash cassé une fois l'est pour tous les comptes qui le partagent.
+
+Le **Pass-the-Hash** repose sur une autre propriété : le protocole NTLM ne manipule jamais le mot de passe, uniquement le hash NT. Prouver qu'on connaît le hash suffit donc à s'authentifier, et le hash devient un équivalent fonctionnel du mot de passe. Un hash salé ne changerait rien à ce problème : c'est le fait que le secret utilisé par le protocole soit stocké tel quel qui le rend « passable ».
 
 ### 1.3 NTLMv1 (Net-NTLMv1)
 
@@ -106,7 +108,7 @@ NTLMv1 est la réponse réseau construite à partir du hash NT. Il ne faut pas l
 
 Référence : [MS-NLMP §3.3.1 - NTLMv1 Authentication](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-nlmp/)
 
-La construction se déroule en quatre étapes :
+La construction se déroule en cinq étapes :
 
 1. Le hash NT de 16 octets est **paddé avec 5 octets nuls** (`0x00`) pour atteindre 21 octets.
 2. Ces 21 octets sont **découpés en trois blocs de 7 octets** ($K_1$, $K_2$, $K_3$).
@@ -130,12 +132,12 @@ Ce découpage en trois opérations DES indépendantes est catastrophique pour la
 
 - **$K_3$ est prédictible** : il ne contient que les 2 derniers octets du hash NT suivis de 5 octets nuls. Cela réduit son espace de clé à seulement $2^{16}$ possibilités (65 536), cassable en millisecondes.
 - **Chaque clé DES est indépendante** : un attaquant peut brute-forcer $K_1$, $K_2$ et $K_3$ séparément au lieu d'attaquer les 128 bits du hash NT d'un coup.
-- Des services spécialisés comme [crack.sh](https://crack.sh/) exploitent des rainbow tables DES précalculées pour reconstituer le hash NT complet à partir d'une capture NTLMv1 en quelques secondes.
+- Des services spécialisés comme [crack.sh](https://crack.sh/) exploitent des rainbow tables DES précalculées pour reconstituer le hash NT complet à partir d'une capture NTLMv1. Ces tables ne valent que pour un **challenge connu à l'avance** (`1122334455667788`) et sans **ESS** (Extended Session Security, qui mélange un challenge client au calcul) : c'est pourquoi l'attaquant fixe le challenge dans `Responder.conf` et désactive l'ESS avec l'option `--disable-ess` de Responder.
 
 Référence : [Praetorian - NTLMv1 Downgrade and Crack.sh](https://www.praetorian.com/blog/ntlmv1-vs-ntlmv2/)
 
 > [!WARNING]
-> NTLMv1 ne doit plus être autorisé dans aucun environnement. Le paramètre GPO `Network security: LAN Manager authentication level` doit être configuré au minimum sur **Send NTLMv2 response only. Refuse LM & NTLM** (niveau 5). Si un attaquant parvient à downgrader la négociation vers NTLMv1 (via Responder avec `--lm` par exemple), le hash NT peut être reconstitué intégralement, annulant la protection apportée par HMAC-MD5 dans NTLMv2.
+> NTLMv1 ne doit plus être autorisé dans aucun environnement. Le paramètre GPO `Network security: LAN Manager authentication level` doit être configuré au minimum sur **Send NTLMv2 response only. Refuse LM & NTLM** (niveau 5). Si un attaquant parvient à downgrader la négociation vers NTLMv1 (Responder `--disable-ess`, ou `--lm` pour le hash LM des très vieux clients XP/2003 ; possible seulement si le client accepte encore ces versions), le hash NT peut être reconstitué intégralement, annulant la protection apportée par HMAC-MD5 dans NTLMv2.
 
 ### 1.4 NTLMv2 (Net-NTLMv2)
 
@@ -170,7 +172,7 @@ hashcat -m 5600 ntlmv2.txt rockyou.txt
 
 ## II. Le Mécanisme Challenge-Response : Qui Envoie Quoi
 
-Le handshake NTLM se déroule en trois messages, définis dans [MS-NLMP §2.2](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-nlmp/). Il s'applique identiquement en local (SAM) et en réseau (Netlogon, SMB, HTTP, LDAP...).
+Le handshake NTLM se déroule en trois messages, définis dans [MS-NLMP §2.2](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-nlmp/). Il est le même quel que soit le protocole qui le transporte (SMB, HTTP, LDAP, MSSQL...), et le compte est vérifié soit localement (SAM, pour un compte local), soit par le contrôleur de domaine via Netlogon (pour un compte de domaine, voir 2.4).
 
 ```
 Client                             Serveur / DC
@@ -191,9 +193,9 @@ Référence : [MS-NLMP §2.2.1.1 - NEGOTIATE_MESSAGE](https://learn.microsoft.co
 
 Le serveur génère un **challenge aléatoire de 8 octets** (`ServerChallenge`) et le renvoie au client accompagné de :
 
-- Son nom NetBIOS et nom DNS (`TargetName`).
+- Son nom de domaine ou de machine (`TargetName`).
 - Ses flags de sécurité négociés.
-- La structure `TargetInfo` contenant les `AV_PAIR` (attributs du serveur : `MsvAvNbDomainName`, `MsvAvDnsDomainName`, `MsvAvTimestamp`, `MsvAvFlags`).
+- La structure `TargetInfo` contenant les `AV_PAIR` (attributs du serveur : `MsvAvNbComputerName`, `MsvAvNbDomainName`, `MsvAvDnsComputerName`, `MsvAvDnsDomainName`, `MsvAvTimestamp`). Le client y ajoutera lui-même `MsvAvFlags` dans l'AUTHENTICATE_MESSAGE, notamment pour signaler la présence d'un MIC.
 
 Ce challenge est éphémère et unique à chaque session, il ne peut pas être réutilisé.
 
@@ -215,7 +217,7 @@ Le message contient : `Username`, `DomainName`, `NtChallengeResponse`, `LmChalle
 
 Référence : [MS-NLMP §2.2.1.3 - AUTHENTICATE_MESSAGE](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-nlmp/)
 
-Le serveur reçoit tout ça et recalcule lui-même la réponse attendue à partir du hash NT de l'utilisateur stocké localement (ou transmis via Netlogon au DC). Si `NTProofStr` correspond, l'authentification réussit.
+Le serveur recalcule la réponse attendue à partir du hash NT de l'utilisateur : lui-même pour un compte local (SAM), ou en transmettant le challenge et la réponse au DC via Netlogon pour un compte de domaine (le hash, lui, ne quitte jamais le DC). Si `NTProofStr` correspond, l'authentification réussit.
 
 > [!NOTE]
 > Le serveur ne connaît **jamais** le mot de passe en clair. Il ne connaît que le hash NT (ou demande au DC de vérifier via Netlogon). Le mot de passe n'est jamais transmis sur le réseau, ni en clair, ni chiffré. Seule la réponse dérivée voyage.
@@ -226,7 +228,7 @@ Quand un serveur membre du domaine reçoit une authentification NTLM pour un com
 
 Référence : [MS-NRPC - Netlogon Remote Protocol](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-nrpc/)
 
-```
+```diagram
 Client ──[NTLM Auth]──▶ Serveur Membre
                              │
                              │ MS-NRPC: NetrLogonSamLogonWithFlags(
@@ -244,11 +246,13 @@ Client ──[NTLM Auth]──▶ Serveur Membre
 
 ### 2.5 Le MIC (Message Integrity Code)
 
-À partir de Windows 10 et Server 2016, le `AUTHENTICATE_MESSAGE` peut inclure un champ **MIC** (Message Integrity Code) de 16 octets, calculé comme :
+Depuis Windows Vista et Windows Server 2008, le `AUTHENTICATE_MESSAGE` peut inclure un champ **MIC** (Message Integrity Code) de 16 octets. Il a été ajouté pour empêcher un attaquant placé entre le client et le serveur de modifier en transit les flags négociés (désactivation de la signature, de l'échange de clé…) sans que le serveur s'en aperçoive. Il est calculé comme :
 
 ```
-MIC = HMAC-MD5( SessionBaseKey, NEGOTIATE_MESSAGE + CHALLENGE_MESSAGE + AUTHENTICATE_MESSAGE )
+MIC = HMAC-MD5( ExportedSessionKey, NEGOTIATE_MESSAGE + CHALLENGE_MESSAGE + AUTHENTICATE_MESSAGE )
 ```
+
+L'`ExportedSessionKey` est la clé de session finale : elle dérive de la `SessionBaseKey`, ou est tirée au hasard par le client quand l'échange de clé (`NTLMSSP_NEGOTIATE_KEY_EXCH`) est négocié.
 
 Le MIC couvre l'intégralité des trois messages du handshake. Si un attaquant en position MitM modifie les flags de négociation (par exemple pour supprimer les flags de signature ou forcer un downgrade de sécurité), le MIC sera invalide et le serveur rejettera l'authentification.
 
@@ -276,7 +280,7 @@ Référence : [Microsoft - NTLM Overview](https://learn.microsoft.com/en-us/wind
 | Machine **hors domaine**                          | Pas de KDC accessible                                                    |
 | Machine **non joignable sur Kerberos** (port 88)  | Fallback automatique                                                     |
 | Authentification depuis **internet ou DMZ**       | Pas de route vers le KDC interne                                         |
-| **NTLM forcé** par la configuration               | Stratégie de groupe `Network security: LAN Manager authentication level` |
+| **NTLM demandé explicitement** par l'application  | Le client ou le service impose NTLM au lieu de Negotiate (SPNEGO)       |
 | Authentification vers **localhost** (127.0.0.1)   | Toujours NTLM, pas de SPN résolvable                                     |
 | Client **pré-Windows 2000** ou application legacy | Pas de support Kerberos côté client                                      |
 | Authentification **NTLM over HTTP** (IIS/ADCS)    | Certains services web n'implémentent que NTLM via SPNEGO                 |
@@ -293,7 +297,7 @@ Dans un domaine Active Directory, les hash NT de tous les comptes sont stockés 
 - Le **hash NT** du compte (version actuelle du mot de passe).
 - L'**historique des hash NT** (si la politique d'historique de mots de passe est activée, attribut `ntPwdHistory`).
 - Les **hash LM** (désactivés par défaut depuis Windows Vista, mais présents si la GPO `Network security: Do not store LAN Manager hash value on next password change` n'est pas activée).
-- Les **clés Kerberos** (DES, RC4/NTLM, AES128, AES256) dérivées du mot de passe avec un sel Kerberos (`REALM + sAMAccountName`), stockées dans l'attribut `supplementalCredentials`.
+- Les **clés Kerberos**. La clé RC4 **est** le hash NT lui-même (sans sel, attribut `unicodePwd`). Les clés AES128, AES256 (et DES, obsolètes) sont dérivées du mot de passe avec un sel (`REALM` en majuscules suivi du nom de l'utilisateur, format différent pour les comptes machine) et stockées dans l'attribut `supplementalCredentials`.
 
 Référence : [Microsoft - Active Directory Schema - supplementalCredentials](https://learn.microsoft.com/en-us/windows/win32/adschema/a-supplementalcredentials) | [Synacktiv - Windows Secrets Extraction, a Summary](https://www.synacktiv.com/publications/windows-secrets-extraction-a-summary)
 
@@ -315,7 +319,7 @@ Le SSP `MSV1_0` (chargé dans `lsass.exe`) conserve les credentials des utilisat
 
 Référence : [Microsoft - Configuring Additional LSA Protection](https://learn.microsoft.com/en-us/windows-server/security/credentials-protection-and-management/configuring-additional-lsa-protection) | [Gentilkiwi/Mimikatz - MSV Provider](https://github.com/gentilkiwi/mimikatz)
 
-C'est ce hash NT en mémoire qui est extrait lors d'un dump LSASS (via Mimikatz `sekurlsa::logonpasswords`, ProcDump + pypykatz, ou nanodump). Il est nécessaire pour répondre aux futurs challenges NTLM sans re-demander le mot de passe à l'utilisateur (SSO).
+C'est ce hash NT en mémoire qui est extrait lors d'un dump LSASS (via Mimikatz `sekurlsa::logonpasswords`, ProcDump + pypykatz, ou nanodump), détaillé avec ses protections dans le [playbook Windows Local Credentials](/fr/playbooks/windows-local-credentials#v-lsass--la-mémoire-vive). Il est nécessaire pour répondre aux futurs challenges NTLM sans re-demander le mot de passe à l'utilisateur (SSO).
 
 ---
 
@@ -346,9 +350,12 @@ Responder se positionne sur le réseau local, répond à toutes les requêtes LL
 ```bash
 # Positionnement
 sudo responder -I eth0 -wFv
+```
 
-# Format capturé
-[SMB] NTLMv2 Hash : jdoe::MEGACORP:aabbccdd...:4f2e...:010100000000...
+Format capturé :
+
+```
+[SMB] NTLMv2-SSP Hash : jdoe::MEGACORP:aabbccdd...:4f2e...:010100000000...
 ```
 
 ```bash
@@ -393,7 +400,7 @@ Des fonctions RPC exposées par Windows permettent de forcer un serveur (y compr
 | Technique        | Fonction RPC / Interface                                | Outil                                                        | CVE / Référence                      |
 | ---------------- | ------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------ |
 | **PetitPotam**   | `EfsRpcOpenFileRaw` (MS-EFSR)                           | [PetitPotam](https://github.com/topotam/PetitPotam)          | CVE-2021-36942                       |
-| **PrinterBug**   | `RpcRemoteFindFirstPrinterChangeNotification` (MS-RPRN) | [printerbug.py](https://github.com/dirkjanm/krbrelayx)       | Par conception (feature, pas un bug) |
+| **PrinterBug**   | `RpcRemoteFindFirstPrinterChangeNotificationEx` (MS-RPRN) | [printerbug.py](https://github.com/dirkjanm/krbrelayx)       | Par conception (feature, pas un bug) |
 | **DFSCoerce**    | `NetrDfsRemoveStdRoot` (MS-DFSNM)                       | [DFSCoerce](https://github.com/Wh04m1001/DFSCoerce)          | -                                    |
 | **ShadowCoerce** | `IsPathShadowCopied` (MS-FSRVP)                         | [ShadowCoerce](https://github.com/ShutdownRepo/ShadowCoerce) | -                                    |
 
@@ -449,7 +456,7 @@ evil-winrm -i target -u user -H NTHash
 
 Référence : [The Hacker Recipes - NTLM Relay](https://www.thehacker.recipes/ad/movement/ntlm/relay) | [SecureAuth/Impacket - ntlmrelayx](https://github.com/fortra/impacket)
 
-```
+```diagram
 Victime ──[NTLM Auth]──▶ Attaquant (ntlmrelayx)
                               │
                               │ [Relai du CHALLENGE du serveur cible vers la victime]
@@ -483,7 +490,7 @@ impacket-ntlmrelayx -t http://ca.domain.local/certsrv/certfnsh.asp --adcs --temp
 ```
 
 > [!IMPORTANT]
-> Pour le relay, il faut **désactiver les serveurs SMB et HTTP dans la configuration de Responder** (`Responder.conf`), pas via des flags en ligne de commande. Le flag `--disable-ess` n'existe pas dans les versions modernes de Responder. Responder sert uniquement à déclencher la coercition (LLMNR/NBT-NS poisoning), tandis que ntlmrelayx écoute sur les ports SMB (445) et HTTP (80/443) pour intercepter et relayer l'authentification.
+> Pour le relay, il faut **désactiver les serveurs SMB et HTTP dans la configuration de Responder** (`Responder.conf`), pas via des flags en ligne de commande. Responder ne sert alors qu'à l'**empoisonnement** LLMNR/NBT-NS/mDNS (rediriger la victime vers l'attaquant), tandis que ntlmrelayx écoute sur les ports SMB (445) et HTTP (80/443) pour intercepter et relayer l'authentification. Une coercition (section 4.2) peut remplacer l'empoisonnement comme déclencheur.
 
 **Conditions pour que le relay fonctionne** :
 
@@ -492,7 +499,7 @@ impacket-ntlmrelayx -t http://ca.domain.local/certsrv/certfnsh.asp --adcs --temp
 | **SMB Signing désactivé** sur la cible   | Indispensable pour le relay SMB (le signing rend la session invalide car l'attaquant ne possède pas la clé)        | [MS-SMB2 §3.2.5.3.1](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-smb2/)                                              |
 | **Pas de relay vers soi-même**           | Patché par MS08-068 (novembre 2008). Un serveur vérifie que le challenge qu'il a émis n'est pas celui qu'il reçoit | CVE-2008-4037                                                                                                                             |
 | **Droits suffisants** de la victime      | La session a les droits de la victime sur la cible. Inutile si c'est un compte sans privilège                      | -                                                                                                                                         |
-| **LDAP Signing / Channel Binding (EPA)** | Si activés, le relay LDAP échoue. EPA lie l'authentification au canal TLS sous-jacent                              | [Microsoft - EPA](https://learn.microsoft.com/en-us/dotnet/framework/wcf/feature-details/extended-protection-for-authentication-overview) |
+| **LDAP Signing / Channel Binding (EPA)** | La signature LDAP bloque le relay vers LDAP (389) ; le Channel Binding bloque le relay vers LDAPS (636) en liant l'authentification au canal TLS | [Microsoft - EPA](https://learn.microsoft.com/en-us/dotnet/framework/wcf/feature-details/extended-protection-for-authentication-overview) |
 | **MIC présent et vérifié**               | Si le client envoie un MIC et que le serveur le vérifie, la modification des flags par l'attaquant est détectée    | CVE-2019-1040                                                                                                                             |
 
 **Relay cross-protocole** : NTLM est indépendant du protocole applicatif. Un attaquant peut intercepter une authentification NTLM initiée via un protocole (SMB, HTTP, MSSQL) et la relayer vers un protocole complètement différent (LDAP, HTTP/ADCS). C'est ce qui rend la combinaison **coercition + relay vers LDAP/ADCS** si dévastatrice.
@@ -500,7 +507,7 @@ impacket-ntlmrelayx -t http://ca.domain.local/certsrv/certfnsh.asp --adcs --temp
 **Cas d'usage les plus courants** :
 
 - **Relay SMB → SMB** : exécution distante (si la victime est admin local sur la cible et SMB signing désactivé).
-- **Relay SMB/HTTP → LDAP** : modification d'objets AD (RBCD, Shadow Credentials, ajout au groupe, ACL abuse).
+- **Relay HTTP → LDAP** : modification d'objets AD (RBCD, Shadow Credentials, ajout au groupe, ACL abuse). Depuis SMB, le relay vers LDAP échoue sur les systèmes patchés, car le client SMB demande la signature ; on part donc d'une authentification HTTP (WebDAV par exemple).
 - **Relay SMB/HTTP → ADCS HTTP** (ESC8) : obtention d'un certificat au nom de la victime machine ou utilisateur.
 - **Relay vers MSSQL** : exécution de requêtes SQL avec les droits de la victime.
 
@@ -514,10 +521,10 @@ Ces deux modes de crack sont souvent confondus. La distinction est importante.
 | **Format**          | `LMHASH:NTHASH` (souvent `aad3...:hash`) | `user::domain:serverchallenge:NTProofStr:blob`       |
 | **Mode Hashcat**    | `-m 1000`                                | `-m 5600`                                            |
 | **Sel**             | Aucun                                    | ServerChallenge + ClientChallenge + Timestamp        |
-| **Vitesse**         | ~120 GH/s (RTX 4090)                     | ~15 GH/s (RTX 4090) - HMAC-MD5 est plus lent que MD4 |
+| **Vitesse**         | Très élevée (MD4 seul)                   | Environ un ordre de grandeur plus lente (HMAC-MD5)   |
 | **Réutilisabilité** | Hash NT = équivalent MdP (PtH direct)    | Doit être cracké pour obtenir le MdP ou le hash NT   |
 
-Référence : [Hashcat - Example Hashes](https://hashcat.net/wiki/doku.php?id=example_hashes) (modes 1000 et 5600)
+Référence : [Hashcat - Example Hashes](https://hashcat.net/wiki/doku.php?id=example_hashes) (modes 1000 et 5600). Pour des vitesses chiffrées sur son propre matériel : `hashcat -b -m 1000` et `hashcat -b -m 5600`.
 
 ```bash
 # Crack NT Hash (le hash brut, depuis SAM/LSASS/DCSync)
@@ -542,8 +549,9 @@ Référence : [Microsoft - 4624 Logon Event](https://learn.microsoft.com/en-us/w
 | ------------- | ---------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
 | **4624**      | Security         | Machine cible     | Ouverture de session réussie. `Logon Type 3` (réseau) avec `Authentication Package: NTLM`             |
 | **4625**      | Security         | Machine cible     | Échec d'ouverture de session. Contient le `Sub Status` (mauvais MdP, compte inexistant, verrouillé)   |
-| **4648**      | Security         | Machine source    | Connexion avec credentials explicites. Souvent PtH : un processus passe un hash sans login interactif |
-| **4776**      | Security         | **DC uniquement** | Vérification Netlogon (pass-through). Montre le `Logon Account` et la `Source Workstation`            |
+| **4624 (type 9)** | Security     | Machine source    | Ouverture de session `NewCredentials` avec le processus `seclogo` : signature classique d'un PtH lancé avec Mimikatz (`sekurlsa::pth`) |
+| **4648**      | Security         | Machine source    | Connexion avec credentials explicites (runas, outils d'administration). Contexte utile, pas une signature de PtH |
+| **4776**      | Security         | Machine qui valide | Validation NTLM : sur le DC pour un compte de domaine, sur la machine elle-même pour un compte local. Montre le `Logon Account` et la `Source Workstation` |
 | **4672**      | Security         | Machine cible     | Attribution de privilèges spéciaux (compte admin). Apparaît juste après un 4624 admin                 |
 | **4662**      | Security         | DC                | Opération sur un objet AD. Utilisé pour détecter DCSync (`Replicating Directory Changes`)             |
 | **8001-8004** | NTLM/Operational | Machine concernée | Événements NTLM détaillés (requiert activation du journal Operational)                                |
@@ -560,13 +568,13 @@ Référence : [Microsoft - 4624 Logon Event](https://learn.microsoft.com/en-us/w
 - Pic de requêtes LLMNR (UDP 5355) ou NBT-NS (UDP 137) depuis la même adresse MAC.
 - Même IP répondant à toutes les requêtes LLMNR dans un court intervalle (comportement anormal, un serveur légitime ne répond qu'à son propre nom).
 - Analyser les logs réseau (Zeek, Suricata, ou `PacketMon` natif Windows) pour les réponses LLMNR/NBT-NS provenant d'une adresse non-DNS.
-- Sysmon Event ID **22** (DNS Query) : absence de requête DNS avant une connexion SMB sortante peut indiquer un poisoning réussi.
+- Poser des **honeytokens** : une tâche planifiée qui tente régulièrement d'accéder à un nom inexistant ; si quelqu'un y répond, un empoisonneur est présent sur le réseau.
 
-Référence : [SANS - Detecting Responder](https://www.sans.org/white-papers/) | [Zeek Documentation](https://docs.zeek.org/)
+Référence : [Zeek Documentation](https://docs.zeek.org/)
 
 **Pass-the-Hash** :
 
-- **4648** : ouverture de session avec credentials explicites depuis un contexte inhabituel (par exemple, un processus `cmd.exe` ou `powershell.exe` injectant un hash).
+- **4624 Logon Type 9** avec le processus `seclogo` sur la machine source : signature d'un PtH lancé localement (Mimikatz `sekurlsa::pth`), souvent accompagné d'un accès à LSASS (Sysmon **10**).
 - **4624** Logon Type 3 avec `Authentication Package: NTLM` pour des comptes qui utilisent normalement Kerberos (comptes de domaine, surtout les comptes admin).
 - Absence de **4768** (Kerberos AS-REQ / TGT request) précédant l'accès. Si un compte accède à des ressources réseau sans jamais demander de TGT au DC, il utilise NTLM ou PtH.
 - Adresses IP sources incohérentes avec le profil habituel du compte (latéralisation depuis un poste compromis).
@@ -587,7 +595,7 @@ Référence : [Microsoft - Mitigating Pass-the-Hash](https://www.microsoft.com/e
 - Source : une machine **autre** qu'un contrôleur de domaine répliquant (champ `Account Name` et `Client Address` dans l'événement).
 - C'est l'événement le plus fiable pour détecter un DCSync.
 
-Référence : [Microsoft - Monitoring AD for Signs of Compromise](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/monitoring-active-directory-for-signs-of-compromise) | [SpecterOps - Detecting DCSync](https://posts.specterops.io/)
+Référence : [Microsoft - Monitoring AD for Signs of Compromise](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/security-best-practices/monitoring-active-directory-for-signs-of-compromise)
 
 ### 5.3 Mitigations
 
@@ -619,7 +627,7 @@ Référence : [Microsoft - Monitoring AD for Signs of Compromise](https://learn.
 
 ## VI. Résumé des Clés et de Qui Fait Quoi
 
-```
+```diagram
 Mot de passe        → MD4(UTF-16LE) → NT Hash (stocké SAM, ntds.dit, LSASS)
                                           │
                                           │ NTOWFv2
@@ -635,7 +643,7 @@ Mot de passe        → MD4(UTF-16LE) → NT Hash (stocké SAM, ntds.dit, LSASS)
                                           │ Session Key
                                           ▼
                     SessionBaseKey = HMAC-MD5( ResponseKeyNT, NTProofStr )
-                    [utilisée pour MIC, signing, sealing]
+                    [d'où dérive l'ExportedSessionKey, utilisée pour MIC, signing, sealing]
 
 
 Pass-the-Hash : NT Hash → construire ResponseKeyNT directement
@@ -658,10 +666,10 @@ DCSync :        compte avec "Replicating Directory Changes" + "All"
 | **Service sans SPN**            | Fonctionne                              | Impossible                           |
 | **Machine hors domaine**        | Fonctionne                              | Pas de KDC                           |
 | **Authentification mutuelle**   | **Non** - serveur non authentifié       | **Oui** - via AP-REP                 |
-| **Relay réseau**                | Trivial (pas de binding au canal)       | Tickets liés à la session (SPN + IP) |
-| **Pass-the-Hash**               | Hash NT suffisant                       | Overpass-the-Hash nécessaire (RC4)   |
+| **Relay réseau**                | Trivial (pas de binding au canal)       | Ticket lié au SPN du service : relay possible mais contraint (krbrelayx, KrbRelayUp) |
+| **Pass-the-Hash**               | Hash NT suffisant                       | Overpass-the-Hash (RC4) ou Pass-the-Key (AES) |
 | **Scalabilité DC**              | Chaque auth passe par le DC (Netlogon)  | Ticket mis en cache côté client      |
-| **Robustesse MitM**             | Relay trivial sans signing/EPA          | Tickets liés, replay limité          |
+| **Robustesse MitM**             | Relay trivial sans signing/EPA          | Authenticator horodaté, replay limité |
 | **Performance (accès répétés)** | Challenge-response à chaque connexion   | TGT/TGS réutilisables (cache ccache) |
 | **Session Security (signing)**  | Dérivée de la SessionKey (NTLM signing) | Dérivée de la session key du ticket  |
 
