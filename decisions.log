@@ -193,3 +193,26 @@
 **Decision:** `--brand` = bleu exact du logo `#004aad` (oklch 0.437 0.171 259.2) pour les éléments pleins avec texte blanc (8.1:1) : CTA de l'accueil, badges Dossier, numéro de chapitre au survol, chapitre actif, variantes `default` de Badge et Button. `--primary` = même teinte éclaircie (oklch 0.7 0.15 259.2, `#609efa`) pour le texte (7.3:1). La barre de progression reste en `--primary` (visibilité sur fond sombre).
 **Alternatives considered:** neutre d'origine (liens peu distincts du texte), bleu clair seul (couleur exacte du logo absente).
 **Status:** Active
+
+---
+
+## 2026-11-28 - Format CTF, relecture des playbooks NTLM / Windows Local Credentials, résumés
+
+**Decision:**
+- Skill : section « Format CTF » (Énoncé / Piste / Solution / Ce qu'il faut retenir), séries en dossiers ; description de la catégorie CTF mise à jour.
+- Résumés : pas de limite en mots (risque de divagation de l'agent), mais une structure (accroche en gras, une phrase par étape, une technique par phrase, détails dans le corps) et deux exemples de référence (Cap, Forgery). Les 17 résumés existants réécrits sur ce modèle à partir des faits déjà présents.
+- NTLM : 22 corrections (PtH vs absence de sel, MIC/ExportedSessionKey, MsvAvFlags, clés Kerberos dans ntds.dit, Event IDs 4624 type 9 / 4648 / 4776, relay SMB→LDAP, --disable-ess, Kerberos relay…). Chiffres de vitesse hashcat remplacés par des ordres de grandeur + `hashcat -b`.
+- Windows Local Credentials : corrections (WDigest/realm, DCC1→DCC2, DPAPI/MS-BKRP, clé de sauvegarde DPAPI, vssadmin Server-only, App-Bound Encryption, RunAsPPL) et ajouts pédagogiques (vocabulaire, BootKey, tableau « qui peut extraire quoi » avec extraction à distance, schémas DPAPI séparés, liens vers NTLM/Kerberos/Forensics).
+**Status:** Active
+
+---
+
+## 2026-11-28 - Blocs de code : Schéma, Fichier, surlignage, prompt
+
+**Decision:**
+- Nouveaux types : ```diagram (« Schéma », sans copie ; 54 schémas ASCII migrés) et ```hosts / ```ini / ```conf (« Fichier »). Les 47 « **Output :** » redondants supprimés.
+- Surlignage de lignes via la méta (```python {3,5-7}, ```text {…} pour une sortie), plugin rehype maison qui expose la méta + transformer Shiki ; 27 blocs de code surlignés sur la ligne qui porte la preuve.
+- Prompt en méta (```bash prompt="…"), affiché devant chaque ligne, jamais copié. Convention : prompt réel sous Linux, `[OUTIL] PS <chemin>>` pour les shells Windows (EVILWINRM, PENELOPE, NETCAT harmonisés). Rouge si privilégié (root, #, SYSTEM, sa, Administrator/Administrateur), forçable avec `priv` / `nopriv`. 55 blocs migrés. Antislashs doublés dans la méta (échappement Markdown).
+- Largeur : le texte de l'article occupe toute la largeur des blocs (limite 72ch supprimée, aucune réduction de largeur).
+**Alternatives considered:** prompt `$` générique (rejeté : faux pour root/SYSTEM et perd le contexte) ; contexte dans l'en-tête seulement (rejeté : moins lisible qu'un prompt par ligne).
+**Status:** Active
