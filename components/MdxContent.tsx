@@ -106,7 +106,7 @@ function CustomBlockquote({ children }: { children?: React.ReactNode }) {
     }
 
     return (
-      <div className={`my-6 max-w-[72ch] p-4 rounded-xl border ${styles.container} shadow-md`}>
+      <div className={`my-6 p-4 rounded-xl border ${styles.container} shadow-md`}>
         <div className="flex items-center gap-2 mb-2 font-bold uppercase text-xs tracking-wider">
           {styles.icon}
           <span className={styles.labelColor}>{styles.label}</span>
@@ -119,7 +119,7 @@ function CustomBlockquote({ children }: { children?: React.ReactNode }) {
   }
 
   return (
-    <blockquote className="my-6 max-w-[72ch] border-l-4 border-primary/60 bg-muted/20 p-4 rounded-r-xl italic text-muted-foreground prose-p:my-1">
+    <blockquote className="my-6 border-l-4 border-primary/60 bg-muted/20 p-4 rounded-r-xl italic text-muted-foreground prose-p:my-1">
       {children}
     </blockquote>
   );
@@ -173,16 +173,23 @@ function AnchoredHeading({ as: Tag, id, children, ...props }: any) {
   );
 }
 
-// Le texte suivi (paragraphes, listes, titres, callouts) est limité à ~72 caractères
-// par ligne pour le confort de lecture ; code, tableaux et captures gardent toute la largeur.
-const READING_WIDTH =
-  '[&>p]:max-w-[72ch] [&>ul]:max-w-[72ch] [&>ol]:max-w-[72ch] [&>h2]:max-w-[72ch] [&>h3]:max-w-[72ch] [&>h4]:max-w-[72ch]';
+// Expose la méta des blocs de code (ex. ```python {3,5-7}) en attribut data-meta,
+// lu par CodeBlock pour surligner des lignes.
+function rehypeCodeMeta() {
+  return (tree: any) => {
+    const walk = (node: any) => {
+      if (node.tagName === 'code' && node.data?.meta) {
+        node.properties = { ...node.properties, dataMeta: node.data.meta };
+      }
+      node.children?.forEach(walk);
+    };
+    walk(tree);
+  };
+}
 
 export function MdxContent({ source }: { source: string }) {
   return (
-    <div
-      className={`prose prose-invert prose-slate max-w-none prose-headings:scroll-mt-20 leading-relaxed ${READING_WIDTH}`}
-    >
+    <div className="prose prose-invert prose-slate max-w-none prose-headings:scroll-mt-20 leading-relaxed">
       <MDXRemote
         source={source}
         components={{
@@ -224,7 +231,7 @@ export function MdxContent({ source }: { source: string }) {
         options={{
           mdxOptions: {
             remarkPlugins: [remarkGfm],
-            rehypePlugins: [rehypeSlug],
+            rehypePlugins: [rehypeSlug, rehypeCodeMeta],
           },
         }}
       />

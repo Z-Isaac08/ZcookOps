@@ -22,7 +22,7 @@
       "title": "Secteurs d'Opérations",
       "ctf": {
         "title": "CTF & Challenges",
-        "description": "Analyses détaillées de compétitions Capture The Flag et plateformes d'entraînement."
+        "description": "Challenges courts (picoCTF, Root-Me…) : une notion, une piste, une solution."
       },
       "pentest": {
         "title": "Labs Pentest",

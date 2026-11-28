@@ -150,6 +150,12 @@
     @apply w-full m-0! border-0! border-collapse;
   }
 
+  /* Le plugin typography entoure le code en ligne d'accents graves visibles */
+  .prose code::before,
+  .prose code::after {
+    content: none;
+  }
+
   .prose img {
     @apply rounded-xl mx-auto;
   }
@@ -172,6 +178,27 @@
   padding: 0 !important;
   margin: 0 !important;
   background: transparent !important;
+}
+
+/* Prompt (```bash prompt="...") : contexte d'exécution, non sélectionnable et jamais copié.
+   Rouge quand il traduit un accès privilégié (root, SYSTEM, sa…). */
+.shiki .prompt {
+  color: #64748b;
+  user-select: none;
+}
+
+.shiki .prompt-privileged {
+  color: #fb7185;
+}
+
+/* Lignes surlignées (```lang {3,5-7}) : bande pleine largeur + repère à gauche */
+.shiki .line.highlighted {
+  display: inline-block;
+  width: calc(100% + 2rem);
+  margin: 0 -1rem;
+  padding: 0 1rem;
+  background-color: rgb(96 158 250 / 0.12);
+  box-shadow: inset 3px 0 0 rgb(96 158 250 / 0.8);
 }
 
 .shiki code {

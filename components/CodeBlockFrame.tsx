@@ -3,12 +3,14 @@
 import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 
-export type CodeBlockKind = 'command' | 'code' | 'output';
+export type CodeBlockKind = 'command' | 'code' | 'output' | 'diagram' | 'file';
 
 const KIND_STYLES: Record<CodeBlockKind, { title: string; header: string }> = {
   command: { title: 'Commande', header: 'bg-emerald-950/40 border-emerald-900/40 text-emerald-400' },
   code: { title: 'Code', header: 'bg-sky-950/40 border-sky-900/40 text-sky-400' },
   output: { title: 'Sortie', header: 'bg-slate-900/60 border-slate-800 text-slate-500' },
+  diagram: { title: 'Schéma', header: 'bg-violet-950/30 border-violet-900/40 text-violet-400' },
+  file: { title: 'Fichier', header: 'bg-amber-950/30 border-amber-900/40 text-amber-400' },
 };
 
 // Seules les sorties longues sont repliées : une commande ou un code doit rester lisible en entier.
@@ -46,18 +48,20 @@ export function CodeBlockFrame({
         <span>{style.title}</span>
         <div className="flex items-center gap-3">
           {label && <span className="opacity-75 font-mono text-[10px]">{label}</span>}
-          <button
-            onClick={handleCopy}
-            className="p-1 rounded-sm hover:bg-white/10 transition-colors duration-150"
-            title="Copier"
-            aria-label="Copier le contenu du bloc"
-          >
-            {copied ? (
-              <Check className="w-3.5 h-3.5 text-green-400" />
-            ) : (
-              <Copy className="w-3.5 h-3.5 opacity-70 hover:opacity-100" />
-            )}
-          </button>
+          {kind !== 'diagram' && (
+            <button
+              onClick={handleCopy}
+              className="p-1 rounded-sm hover:bg-white/10 transition-colors duration-150"
+              title="Copier"
+              aria-label="Copier le contenu du bloc"
+            >
+              {copied ? (
+                <Check className="w-3.5 h-3.5 text-green-400" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 opacity-70 hover:opacity-100" />
+              )}
+            </button>
+          )}
         </div>
       </div>
 
