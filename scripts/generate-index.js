@@ -166,6 +166,17 @@ function checkLinks(allWriteups) {
     }
   };
 
+  // Existence sensible à la casse : Windows et macOS ignorent la casse des noms de fichiers,
+  // mais le serveur de production (Linux) la respecte.
+  const existsExactCase = target => {
+    let current = publicDir;
+    for (const part of target.split('/').filter(Boolean)) {
+      if (!fs.existsSync(current) || !fs.readdirSync(current).includes(part)) return false;
+      current = path.join(current, part);
+    }
+    return true;
+  };
+
   const errors = [];
   const walk = dir => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -188,8 +199,8 @@ function checkLinks(allWriteups) {
           const route = decodeURI(target.split(/[#?]/)[0]).replace(/\/$/, '');
           if (!validPaths.has(route)) errors.push(`${rel}: lien interne mort "${target}"`);
         } else if (target.startsWith('/')) {
-          if (!fs.existsSync(path.join(publicDir, decodeURI(target)))) {
-            errors.push(`${rel}: fichier introuvable dans public/ "${target}"`);
+          if (!existsExactCase(decodeURI(target))) {
+            errors.push(`${rel}: fichier introuvable dans public/ (casse comprise) "${target}"`);
           }
         } else {
           errors.push(`${rel}: lien mal formé "${target}"`);
